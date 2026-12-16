@@ -4,6 +4,7 @@ import rego.v1
 deny contains "known malicious package (OSV MAL advisory)" if input.osv_malicious
 deny contains "AI-hallucinated package name published in the last 30 days" if {
  input.hallucinated_name
+ is_number(input.age_days)
  input.age_days < 30
 }
 deny contains "install script reads secrets and contacts a network host" if {
@@ -11,7 +12,7 @@ deny contains "install script reads secrets and contacts a network host" if {
  input.install_script_network
 }
 deny contains sprintf("risk score %.2f exceeds 0.80", [input.risk_score]) if input.risk_score > 0.8
-hold contains "version published less than 7 days ago" if input.age_days < 7
+hold contains "version published less than 7 days ago" if { is_number(input.age_days); input.age_days < 7 }
 hold contains "publication date unknown" if input.age_days == null
 hold contains "new outbound host or email address since the previous version" if count(input.new_hosts) + count(input.new_email_addresses) > 0
 hold contains "risk score above 0.50 and at most 0.80" if {

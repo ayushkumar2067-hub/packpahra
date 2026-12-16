@@ -19,7 +19,7 @@ An install hook can run before anyone has read the source. PackPahra checks the 
 
 The captioned walkthrough pairs a condensed terminal replay with dashboard captures from the same fresh clone. Match the six verdict IDs to the [npm report](docs/demo-run.json) and [PyPI report](docs/wheel-checks.json). The [terminal transcript](docs/demo-terminal.txt) includes the extra commands used to show the live name lookup, individual watchlist tests and sandbox probe. The registration is simulated. No package was published.
 
-[Architecture](docs/ARCHITECTURE.md) · [Security and privacy](docs/SECURITY.md) · [Validation log](docs/validation.txt) · [Signed fixture evidence](docs/evidence.json) · [Benchmarks](docs/BENCHMARKS.md) · [Sample SBOM](docs/example.cdx.json) · [AI and open-source disclosure](docs/AI_USAGE.md)
+[Architecture](docs/ARCHITECTURE.md) · [Security and privacy](docs/SECURITY.md) · [Latest test results](docs/defence-checks.txt) · [Benchmark log](docs/validation.txt) · [Signed fixture evidence](docs/evidence.json) · [Benchmarks](docs/BENCHMARKS.md) · [Sample SBOM](docs/example.cdx.json) · [AI and open-source disclosure](docs/AI_USAGE.md)
 
 ## One command for judges
 
@@ -201,7 +201,7 @@ MCP release checks automatically look up the public project name first. You can 
 curl -fsS http://127.0.0.1:8000/v1/suggestions
 ```
 
-Only use public names. A confirmed project-level miss enters PostgreSQL and returns `missing`. A miss on a specific version, a timeout or a rate limit does not add a name. The monitor polls up to ten due names per minute, with at least 15 minutes between scheduled checks. A repeat suggestion rechecks immediately. A watched project that appears returns `appeared`. Both watch states give CLI exit 3. A `present` result establishes existence only.
+Only use public names. A confirmed project-level miss enters PostgreSQL and returns `missing`. A miss on a specific version, a timeout or a rate limit does not add a name. The monitor polls up to ten due names per minute, with at least 15 minutes between scheduled checks. A repeat suggestion rechecks immediately. A watched project that appears returns `appeared`. Both watch states and local fixtures give CLI exit 3. An unexpected status or name mismatch gives exit 1. A `present` result establishes existence only.
 
 For a previously missing name, policy blocks releases younger than 30 days and holds older ones for review. A missing name can also be a typo. The observation alone cannot establish whether an AI invented it or whether a publisher is malicious. The tool observes submitted suggestions and never publishes packages or submits allegations to OSV.
 
@@ -220,7 +220,7 @@ Build the optional MCP server with `docker compose -f docker-compose.yml -f tool
 }
 ```
 
-The stdio tools are `check_suggestion(ecosystem, name)`, `check_package(ecosystem, name, version)` and `safe_install_command(name, version)`. The first two take `npm` or `pypi`. The last suggests an npm command only after an allow and never executes it. A missing project has no signed artifact verdict because no archive exists.
+The stdio tools are `check_suggestion(ecosystem, name)`, `check_package(ecosystem, name, version)` and `safe_install_command(name, version)`. The first two take `npm` or `pypi`. For a signed release the agent checks the requested identity and asks the local verifier to validate both signatures and the audit chain. The last tool suggests an npm command only after a verified allow and never executes it. A missing project has no signed artifact verdict because no archive exists.
 
 ## Validation and performance
 
@@ -230,6 +230,8 @@ After either judge command, run the full test suites and warm API benchmark. The
 docker compose exec -T verdict python -m pytest -q
 docker compose -f docker-compose.yml -f tools.yml run --rm go go test -v ./...
 docker compose run --rm opa test /policy -v
+docker compose -f docker-compose.yml -f tools.yml run --rm --build -T mcp python - < mcp_server/test_server.py
+bash ml/reproduce.sh
 docker compose -f docker-compose.yml -f tools.yml run --rm k6 run --quiet /bench/verdict_load.js
 ```
 
@@ -239,9 +241,11 @@ To reproduce the [fixture evidence](docs/evidence.json), first complete the [opt
 docker compose exec -T verdict python - < demo/evidence.py
 ```
 
-All [112 local tests](docs/validation.txt) passed across Python (85), Go (5) and Rego (22). With 50 concurrent users repeatedly checking one warm release, API p95 was 15.75 ms. An earlier cold test of 20 releases measured 1.55 s p95. See [review and fixes](docs/REVIEW.md), [benchmarks](docs/BENCHMARKS.md) and [model evaluation](docs/EVALUATION.md).
+All [125 local tests](docs/defence-checks.txt) passed across the Python service and CLI (91), Go (5), Rego (23) and MCP (6). In the [16 December benchmark](docs/validation.txt), with 50 concurrent users repeatedly checking one warm release, API p95 was 15.75 ms. An earlier cold test of 20 releases measured 1.55 s p95. See [review and fixes](docs/REVIEW.md), [benchmarks](docs/BENCHMARKS.md) and [model evaluation](docs/EVALUATION.md).
 
-The bootstrap model uses 228 assumed-benign installed npm dependencies, 120 simulated clean hooks for training and 400 synthetic risk patterns. Held-out metrics describe this sample only. Rebuild with `bash ml/rebuild.sh /absolute/path/to/node_modules /another/node_modules` using two trusted dependency trees. Results vary by inputs. Rebuild and restart after changes to policy or model.
+The bootstrap model uses 228 assumed-benign installed npm dependencies, 120 simulated clean hooks for training and 400 synthetic risk patterns. Held-out metrics describe this sample only. Run `bash ml/reproduce.sh` after setup to retrain in a disposable container and compare the model and feature list byte for byte. The [numeric reference sample](ml/reference.json) contains only feature vectors and labels. The [evaluation](docs/EVALUATION.md) also excludes repeated vectors in a separate check.
+
+To train a different model and replace the local artifacts, rebuild with `bash ml/rebuild.sh /absolute/path/to/node_modules /another/node_modules` using two trusted dependency trees. Results vary by inputs. Rebuild and restart after changes to policy or model.
 
 ## Scope and shutdown
 

@@ -1,6 +1,6 @@
 """Stratified 80/20 bootstrap split and CPU training."""
 
-import json, random
+import json, os, random
 from pathlib import Path
 import numpy as np
 import xgboost as xgb
@@ -8,7 +8,8 @@ from app.features import FIELDS
 
 
 def split():
-    rows = json.loads(Path("ml/dataset.json").read_text())
+    source = Path(os.getenv("PACKPAHRA_DATASET", "ml/reference.json"))
+    rows = json.loads(source.read_text())
     random.Random(31).shuffle(rows)
     train, test = [], []
     for y in (0, 1):

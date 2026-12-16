@@ -10,7 +10,9 @@ def post(path, body):
         r = httpx.post(
             os.getenv("PACKPAHRA_API", "http://127.0.0.1:8000") + "/v1/" + path,
             json=body,
-            timeout=60,
+            timeout=420
+            if path == "verdicts" and body.get("ecosystem") == "pypi"
+            else 60,
         )
     except httpx.HTTPError:
         typer.echo("Cannot reach the PackPahra API. Check docker compose ps.", err=True)
@@ -39,8 +41,17 @@ def verified(proof):
 def suggest(ecosystem: str, name: str):
     """Check a public agent suggestion. Confirmed missing names enter the watchlist."""
     row = post("suggestions", dict(ecosystem=ecosystem, name=name))
+    if ecosystem == "pypi":
+        from packaging.utils import canonicalize_name
+
+        name = canonicalize_name(name)
+    if (row.get("ecosystem"), row.get("name")) != (ecosystem, name) or row.get(
+        "status"
+    ) not in ("present", "missing", "appeared", "local_fixture"):
+        typer.echo("Unexpected suggestion response.", err=True)
+        raise typer.Exit(1)
     typer.echo(f"{row['ecosystem']} {row['name']} {row['status']}")
-    if row["status"] in ("appeared", "missing"):
+    if row["status"] != "present":
         raise typer.Exit(3)
 
 

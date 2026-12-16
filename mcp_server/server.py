@@ -2,6 +2,8 @@
 
 import shlex
 import httpx
+from packaging.utils import canonicalize_name
+from packaging.version import Version
 from mcp.server.fastmcp import FastMCP
 
 server = FastMCP("PackPahra")
@@ -25,7 +27,7 @@ def check_package(ecosystem: str, name: str, version: str) -> dict:
     response = httpx.post(
         "http://verdict:8000/v1/verdicts",
         json=dict(ecosystem=ecosystem, name=name, version=version, client="mcp"),
-        timeout=60,
+        timeout=420 if ecosystem == "pypi" else 60,
     )
     if response.status_code == 404:
         return dict(
@@ -33,6 +35,26 @@ def check_package(ecosystem: str, name: str, version: str) -> dict:
         )
     response.raise_for_status()
     data = response.json()
+    if ecosystem == "pypi":
+        name = canonicalize_name(name, validate=True)
+        version = str(Version(version))
+    if (
+        not isinstance(data, dict)
+        or (data.get("ecosystem"), data.get("name"), data.get("version"))
+        != (ecosystem, name, version)
+        or data.get("action") not in ("allow", "block", "quarantine")
+        or not data.get("verdict_id")
+        or not isinstance(data.get("reasons"), list)
+        or not all(isinstance(reason, str) for reason in data["reasons"])
+    ):
+        raise ValueError("Invalid verdict or release mismatch")
+    verification = httpx.post("http://verdict:8000/v1/verify", json=data, timeout=60)
+    verification.raise_for_status()
+    proof = verification.json()
+    if not isinstance(proof, dict) or not all(
+        proof.get(key) is True for key in ("ed25519", "ml_dsa_65", "chain_ok")
+    ):
+        raise ValueError("Verdict verification failed")
     return {k: data[k] for k in ("action", "reasons", "verdict_id")}
 
 

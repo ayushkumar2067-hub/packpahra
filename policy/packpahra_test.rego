@@ -23,3 +23,6 @@ test_appeared if { action == "block" with input as {"previously_missing":true,"a
 test_older_appearance if { action == "quarantine" with input as {"previously_missing":true,"age_days":30} }
 test_wheel_startup if { action == "quarantine" with input as {"wheel_review":true,"age_days":60} }
 test_wheel_yanked if { action == "quarantine" with input as {"yanked":true,"age_days":60} }
+test_unknown_fixture_age if {
+ decision == {"action":"quarantine","reasons":["publication date unknown"]} with input as {"age_days":null,"hallucinated_name":true}
+}

@@ -72,3 +72,24 @@ def test_bad_lock(lock):
 def test_invalid_json():
     result = CliRunner().invoke(packpahra.app, ["sbom", "-"], input="{")
     assert result.exit_code == 2 and isinstance(result.exception, SystemExit)
+
+
+@pytest.mark.parametrize(
+    "name,status,code",
+    [
+        ("x", "present", 0),
+        ("other", "present", 1),
+        ("x", "unknown", 1),
+        ("x", "missing", 3),
+        ("x", "appeared", 3),
+        ("x", "local_fixture", 3),
+    ],
+)
+def test_suggestion_result(monkeypatch, name, status, code):
+    monkeypatch.setattr(
+        packpahra, "post", lambda *args: dict(ecosystem="npm", name=name, status=status)
+    )
+    result = CliRunner().invoke(packpahra.app, ["suggest", "npm", "x"])
+    assert result.exit_code == code and isinstance(
+        result.exception, (SystemExit, type(None))
+    )

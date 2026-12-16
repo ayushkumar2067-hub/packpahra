@@ -1,0 +1,145 @@
+PackPahra | 17 December 2026 IST | Local Docker Desktop review
+Selected command output. Build progress omitted.
+91 Python + 5 Go + 23 Rego + 6 MCP = 125 tests.
+The 40 ecosystem checks in the live run are included in the 91 Python tests.
+The demo video and the December 16 benchmark come from earlier runs.
+
+--- bash judge.sh --extended ---
+[3/3] Checking three live npm releases through the gateway
+lodash@4.18.1 allow 200 []
+lodash@4.17.21 quarantine 403 ['high severity OSV advisory GHSA-r5fr-rjxr-66jc']
+minimist@1.2.5 block 403 ['critical OSV advisory GHSA-xvch-5gv4-984h']
+PASS 3/3 — HTTP responses, signatures and audit chain verified.
+Report     screenshot-checks.json
+Checking three PyPI wheels, the suggestion lifecycle and hook isolation
+idna 3.10 allow 200
+urllib3 1.26.4 quarantine 403
+django 2.2.1 block 403
+........................................                                 [100%]
+=============================== warnings summary ===============================
+../usr/local/lib/python3.12/site-packages/starlette/testclient.py:51
+  /usr/local/lib/python3.12/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+40 passed, 1 warning in 0.33s
+PASS unprivileged user, protected spool, noexec, resource limits, seccomp and denied sockets
+PASS 6/6 live releases plus the watchlist and sandbox checks
+Report     wheel-checks.json
+Dashboard  http://localhost:8000/dashboard
+Stop       docker compose down
+
+--- Python service and CLI ---
+........................................................................ [ 79%]
+...................                                                      [100%]
+=============================== warnings summary ===============================
+../usr/local/lib/python3.12/site-packages/typer/__init__.py:24
+  /usr/local/lib/python3.12/site-packages/typer/__init__.py:24: DeprecationWarning: 'click.utils.get_binary_stream' is deprecated and will be removed in Click 9.0.
+    from click.utils import get_binary_stream as get_binary_stream
+
+../usr/local/lib/python3.12/site-packages/typer/__init__.py:25
+  /usr/local/lib/python3.12/site-packages/typer/__init__.py:25: DeprecationWarning: 'click.utils.get_text_stream' is deprecated and will be removed in Click 9.0.
+    from click.utils import get_text_stream as get_text_stream
+
+../usr/local/lib/python3.12/site-packages/starlette/testclient.py:51
+  /usr/local/lib/python3.12/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+91 passed, 3 warnings in 0.37s
+
+--- Gateway ---
+=== RUN   TestPaths
+--- PASS: TestPaths (0.00s)
+=== RUN   TestRewrite
+--- PASS: TestRewrite (0.00s)
+=== RUN   TestClosed
+2026/12/16 18:32:27 GET "/x/-/x-1.0.0.tgz" deny 0ms
+2026/12/16 18:32:27 GET "/x/-/x-1.0.0.tgz" deny 0ms
+--- PASS: TestClosed (0.00s)
+=== RUN   TestRejectMalformedVersions
+--- PASS: TestRejectMalformedVersions (0.00s)
+=== RUN   TestBindVerdictToRequest
+2026/12/16 18:32:27 GET "/x/-/x-1.0.0.tgz" allow 0ms
+2026/12/16 18:32:27 GET "/x/-/x-1.0.0.tgz" deny 0ms
+--- PASS: TestBindVerdictToRequest (0.00s)
+PASS
+ok  	packpahra/gateway	0.003s
+
+--- Policy ---
+/policy/packpahra_test.rego:
+data.packpahra.test_clean: PASS (5.683834ms)
+data.packpahra.test_mal: PASS (320.041µs)
+data.packpahra.test_name: PASS (202.625µs)
+data.packpahra.test_hook: PASS (125.75µs)
+data.packpahra.test_high: PASS (1.534625ms)
+data.packpahra.test_mid: PASS (263.375µs)
+data.packpahra.test_new: PASS (208.5µs)
+data.packpahra.test_unknown: PASS (206.75µs)
+data.packpahra.test_diff: PASS (296.625µs)
+data.packpahra.test_pending: PASS (162.708µs)
+data.packpahra.test_trace_block: PASS (97.542µs)
+data.packpahra.test_trace_error: PASS (141µs)
+data.packpahra.test_trace_network: PASS (136.458µs)
+data.packpahra.test_trace_secret: PASS (138.416µs)
+data.packpahra.test_critical: PASS (242µs)
+data.packpahra.test_advisory_high: PASS (180.458µs)
+data.packpahra.test_osv_down: PASS (152.417µs)
+data.packpahra.test_native: PASS (352.875µs)
+data.packpahra.test_appeared: PASS (245.333µs)
+data.packpahra.test_older_appearance: PASS (485.833µs)
+data.packpahra.test_wheel_startup: PASS (180.875µs)
+data.packpahra.test_wheel_yanked: PASS (181.084µs)
+data.packpahra.test_unknown_fixture_age: PASS (465.75µs)
+--------------------------------------------------------------------------------
+PASS: 23/23
+
+--- Agent checks ---
+test_invalid_proof (__main__.AgentChecks.test_invalid_proof) ... ok
+test_mismatched_release (__main__.AgentChecks.test_mismatched_release) ... ok
+test_missing (__main__.AgentChecks.test_missing) ... ok
+test_pypi_identity (__main__.AgentChecks.test_pypi_identity) ... ok
+test_verified_command (__main__.AgentChecks.test_verified_command) ... ok
+test_withheld (__main__.AgentChecks.test_withheld) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.002s
+
+OK
+
+--- bash ml/reproduce.sh ---
+# Bootstrap evaluation
+
+Stratified split with seed 31. Trained on 623 rows and tested on 125.
+The negatives are 228 locally installed npm dependencies assumed benign with simulated metadata.
+Training includes an additional 120 synthetic clean hooks to reduce false positives. The 400 positives are synthetic patterns. This measures recognition of simulated signals only.
+
+At a threshold above 0.50, TP 80, FP 0, TN 45, FN 0.
+Precision 1.000, recall 1.000, F1 1.000,
+false positive rate 0.000, ROC-AUC 1.000.
+The 95% recall and 1% false positive targets are met on this split.
+
+## Check for repeated feature vectors
+
+After removing vectors seen in training and counting each remaining vector once, 124 of 124 classifications were correct at the same threshold. This leaves 80 synthetic positives and 44 assumed negatives. Identical numeric inputs can occur for different packages.
+
+The split shares synthetic pattern families across training and evaluation. A score over 0.50 can trigger review. A model score must exceed 0.80 to block on its own. Neither result measures how often the full policy catches unseen threats in production.
+
+MATCH xgb.json b6a2b88b4c700ef25d377682788003ceb55dc4c0112670a8825672acbc12c900
+MATCH feature_list.json 0f11b2bc93afd4528bb9fc26258289f4954aed807fdccd4d8f2e8d51afd99551
+
+--- Local npm fixtures and sandbox outcomes ---
+lodash@4.18.1 ALLOW HIT  8ef3a9c2-d30a-4cf1-8bc5-d1b988308bc0 Ed25519 + ML-DSA-65 + chain OK
+lodash@4.18.1 ALLOW HIT  8ef3a9c2-d30a-4cf1-8bc5-d1b988308bc0 Ed25519 + ML-DSA-65 + chain OK
+pp-demo-tokengrab@1.0.0 BLOCK HIT install script reads secrets and contacts a network host • risk score 0.98 exceeds 0.80 • version published less than 7 days ago 6393eeb4-8de5-4783-867a-6cb545befe57 Ed25519 + ML-DSA-65 + chain OK
+pp-demo-mailer@1.0.15 ALLOW HIT  c6df5069-67ec-431c-84a9-b67b73525bf6 Ed25519 + ML-DSA-65 + chain OK
+pp-demo-mailer@1.0.16 QUARANTINE MISS new outbound host or email address since the previous version 4b6c7fd7-accc-49a4-bbbb-bc93aa321218 Ed25519 + ML-DSA-65 + chain OK
+react-form-guard-pro@0.0.1 BLOCK HIT AI-hallucinated package name published in the last 30 days • version published less than 7 days ago 312d5d74-ef59-412d-aead-3ed65bc75e69 Ed25519 + ML-DSA-65 + chain OK
+{
+  count: 249,
+  root: 'd7e95b8a89e3bede5380ad99568c21a92978d5d4c758331dfcd65c262cf35873'
+}
+pp-demo-trace quarantine {'status': 'pending'} 0.004255789332091808
+{'status': 'completed', 'sb_exec_shell': True, 'sb_secret_reads': False, 'sb_connect_attempts': False} allow
+pp-demo-failure quarantine {'status': 'pending'} 0.004255789332091808
+{'status': 'failed', 'sb_exec_shell': True, 'sb_secret_reads': False, 'sb_connect_attempts': False} quarantine
