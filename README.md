@@ -1,10 +1,10 @@
 # PackPahra
 
-[![Launch PackPahra](https://img.shields.io/badge/Launch%20PackPahra-Open%20dashboard-56dbb7?style=for-the-badge)](https://packpahra.opencormorant64.chatgpt.site/)
+[![Launch PackPahra](https://img.shields.io/badge/Launch%20PackPahra-Open%20dashboard-3fe0a2?style=for-the-badge)](https://packpahra.vercel.app/)
 
-**[Open the public dashboard](https://packpahra.opencormorant64.chatgpt.site/)** · No login, installation or Docker required.
+**[Open the public dashboard](https://packpahra.vercel.app/)** · No login, installation or Docker required.
 
-[Watch the narrated demo · 3:52](https://packpahra.opencormorant64.chatgpt.site/demo)
+[Watch the narrated demo · 3:52](https://packpahra.vercel.app/demo)
 
 Under **Try a live example**, click any button to run a fresh registry and OSV check. No typing required.
 
@@ -28,7 +28,7 @@ An install hook can run before anyone has read the source. PackPahra checks the 
 
 ## Demo video
 
-**[Play the walkthrough in your browser](https://packpahra.opencormorant64.chatgpt.site/demo)** · [Download MP4](https://raw.githubusercontent.com/ayushkumar2067-hub/packpahra/main/docs/PackPahra.mp4?v=voice2) · [Read the transcript](docs/TRANSCRIPT.md)
+**[Play the walkthrough in your browser](https://packpahra.vercel.app/demo)** · [Download MP4](https://raw.githubusercontent.com/ayushkumar2067-hub/packpahra/main/docs/PackPahra.mp4?v=voice2) · [Read the transcript](docs/TRANSCRIPT.md)
 
 The walkthrough runs **3:52** and includes an English AI voiceover. Press Play or select a chapter to start with sound. Use the player’s caption control for the full narration.
 
@@ -54,7 +54,7 @@ The first minute shows a signed-out browser running live registry and OSV checks
 
 ## One command for judges
 
-The [public dashboard](https://packpahra.opencormorant64.chatgpt.site/) works on its own. Follow these steps to reproduce the complete stack.
+The [public dashboard](https://packpahra.vercel.app/) works on its own. Follow these steps to reproduce the complete stack.
 
 Start Docker with Compose v2 or later. If you need the source, clone it first.
 
@@ -291,3 +291,15 @@ Stop with `docker compose down`. Preserve the named volumes to retain keys, queu
 Select an action total to filter the table. Press `/` to search by package or version. In the list, use the up and down arrow keys to move the selection, Enter to move focus to the selected record and Escape to return to the list. The search term and action filter stay in the address bar, so a filtered view survives a reload and can be shared, for example `http://localhost:8000/dashboard?action=block`. On a phone the record opens below the list, with **Back to list** at the top. The history strip shows the latest 100 decisions in chronological order. The selected record shows signature verification, sandbox results and each model signal’s direction. The audit root and identifiers have copy controls.
 
 The interface uses a dark charcoal theme with an emerald accent. Green, amber and red always mean allow, quarantine and block. All text meets the WCAG AA contrast level, and most of it exceeds 7:1. Controls are at least 44 px tall and the layout honours reduced-motion settings.
+
+### Redeploy the public dashboard
+
+The public dashboard at [packpahra.vercel.app](https://packpahra.vercel.app/) is a static export of the [hosted build](hosted/). It needs no server, database or environment variables. Rebuild it after any change to `verdict/app/dashboard.html` or `verdict/app/ui/`, then deploy the folder with the Vercel CLI:
+
+```sh
+python3 hosted/build.py /tmp/packpahra-worker.mjs
+python3 hosted/static.py /tmp/packpahra-worker.mjs /tmp/packpahra
+cd /tmp/packpahra && npx vercel deploy --prod
+```
+
+The export writes a `vercel.json` with the same content security policy and headers as the Cloudflare Worker in `hosted/worker.mjs`, which still works as an alternative host.

@@ -1,6 +1,6 @@
 # PackPahra demo transcript
 
-[Play the narrated demo](https://packpahra.opencormorant64.chatgpt.site/demo) · 3:52 · English
+[Play the narrated demo](https://packpahra.vercel.app/demo) · 3:52 · English
 
 **0:00** Your coding assistant suggests a package. Should you install it? PackPahra checks before you decide.
 
