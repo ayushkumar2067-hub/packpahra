@@ -1,0 +1,68 @@
+PackPahra extended demo | 7200691 | 16 December 2026
+Selected terminal output. Docker build and startup logs omitted.
+
+$ git clone https://github.com/ayushkumar2067-hub/packpahra.git
+Cloning into 'packpahra'...
+$ cd packpahra
+$ bash judge.sh --extended
+[1/3] Building and starting PackPahra
+[2/3] Waiting for the dashboard, registry, gateway and policy service
+[3/3] Checking three live npm releases through the gateway
+lodash@4.18.1 allow 200 []
+lodash@4.17.21 quarantine 403 ['high severity OSV advisory GHSA-r5fr-rjxr-66jc']
+minimist@1.2.5 block 403 ['critical OSV advisory GHSA-xvch-5gv4-984h']
+PASS 3/3 — HTTP responses, signatures and audit chain verified.
+Report     screenshot-checks.json
+Checking three PyPI wheels, the suggestion lifecycle and hook isolation
+idna 3.10 allow 200
+urllib3 1.26.4 quarantine 403
+django 2.2.1 block 403
+.................................                                        [100%]
+=============================== warnings summary ===============================
+../usr/local/lib/python3.12/site-packages/starlette/testclient.py:51
+  /usr/local/lib/python3.12/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+33 passed, 1 warning in 0.41s
+ Container ppmovie4gguew-sandbox-run-1fbebcdcab6d Creating
+ Container ppmovie4gguew-sandbox-run-1fbebcdcab6d Created
+PASS unprivileged user, protected spool, noexec, resource limits, seccomp and denied sockets
+PASS 6/6 live releases plus the watchlist and sandbox checks
+Report     wheel-checks.json
+Dashboard  http://localhost:8000/dashboard
+Stop       docker compose down
+$ ./packpahra suggest pypi idna
+pypi idna present
+$ ./packpahra suggest pypi packpahra-demo-never-existed-471829
+pypi packpahra-demo-never-existed-471829 missing
+$ curl -fsS http://localhost:8000/v1/suggestions
+[{"ecosystem":"pypi","name":"packpahra-demo-never-existed-471829","first_missing":"2026-12-16T14:03:48.107124+00:00","checked_at":"2026-12-16T14:03:48.107124+00:00","appeared_at":null}]
+$ docker compose exec -T verdict python -m pytest -v tests/test_ecosystems.py -k watch
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-8.4.1, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+plugins: anyio-4.16.0
+collecting ... collected 33 items / 26 deselected / 7 selected
+
+tests/test_ecosystems.py::test_watch_lifecycle[npm] PASSED               [ 14%]
+tests/test_ecosystems.py::test_watch_lifecycle[pypi] PASSED              [ 28%]
+tests/test_ecosystems.py::test_mcp_auto_watch PASSED                     [ 42%]
+tests/test_ecosystems.py::test_active_watch_policy[10-block-npm] PASSED  [ 57%]
+tests/test_ecosystems.py::test_active_watch_policy[10-block-pypi] PASSED [ 71%]
+tests/test_ecosystems.py::test_active_watch_policy[40-quarantine-npm] PASSED [ 85%]
+tests/test_ecosystems.py::test_active_watch_policy[40-quarantine-pypi] PASSED [100%]
+
+=============================== warnings summary ===============================
+../usr/local/lib/python3.12/site-packages/starlette/testclient.py:51
+  /usr/local/lib/python3.12/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 7 passed, 26 deselected, 1 warning in 0.32s ==================
+$ docker compose run --rm --no-deps -T sandbox python3 - < demo/isolation.py
+ Container ppmovie4gguew-sandbox-run-27018eeffc5d Creating
+ Container ppmovie4gguew-sandbox-run-27018eeffc5d Created
+PASS unprivileged user, protected spool, noexec, resource limits, seccomp and denied sockets
+$

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-16T11:06:56.265803+00:00",
+  "date": "2026-12-16T14:03:38.832688+00:00",
   "results": [
     {
       "repo": "lodash/lodash",
@@ -12,7 +12,7 @@
       "advisories": [],
       "reasons": [],
       "sha256": "696942c2a488c9d7428e9ca5f12ccf03b52de01dcdbfe4d4751d392f0491ae16",
-      "verdict_id": "ef811576-3839-49a6-99a1-bc821db43fc2",
+      "verdict_id": "6104165c-dfd5-44ba-99c7-71a2c8647d23",
       "proof": {
         "ed25519": true,
         "ml_dsa_65": true,
@@ -45,7 +45,7 @@
         "high severity OSV advisory GHSA-r5fr-rjxr-66jc"
       ],
       "sha256": "6a087ac9e5702a0c9d60fbcd48696012646ec8df1491dea472b150e79fcaf804",
-      "verdict_id": "987c3001-df05-4191-9f18-a3e950fc0635",
+      "verdict_id": "fc73a7b7-fd62-4c37-8ae7-450685fae15a",
       "proof": {
         "ed25519": true,
         "ml_dsa_65": true,
@@ -73,7 +73,7 @@
         "critical OSV advisory GHSA-xvch-5gv4-984h"
       ],
       "sha256": "a1800ce4d39356e96497bd09a41fad0033a13dd8eeb469008333547505ce4350",
-      "verdict_id": "6838f6b0-db26-405f-80fe-2a86c0a18bb0",
+      "verdict_id": "f0a84e2e-ba19-4f2a-ab83-f61d98c5e49d",
       "proof": {
         "ed25519": true,
         "ml_dsa_65": true,

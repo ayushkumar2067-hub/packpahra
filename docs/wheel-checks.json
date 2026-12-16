@@ -6,14 +6,14 @@
     "action": "allow",
     "http": 200,
     "sha256": "946d195a0d259cbba61165e88e65941f16e9b36ea6ddb97f00452bae8b1287d3",
-    "created_at": "2026-12-16T13:56:49.709556+00:00",
+    "created_at": "2026-12-16T14:03:39.811281+00:00",
     "proof": {
       "ed25519": true,
       "ml_dsa_65": true,
       "chain_ok": true,
       "broken_index": null
     },
-    "verdict_id": "78386956-eef3-4d22-b994-3671cca41fe8",
+    "verdict_id": "cdde5ff0-48b5-46c7-986d-e616d828267d",
     "reasons": []
   },
   {
@@ -23,14 +23,14 @@
     "action": "quarantine",
     "http": 403,
     "sha256": "2f4da4594db7e1e110a944bb1b551fdf4e6c136ad42e4234131391e21eb5b0df",
-    "created_at": "2026-12-16T13:56:50.967294+00:00",
+    "created_at": "2026-12-16T14:03:40.760355+00:00",
     "proof": {
       "ed25519": true,
       "ml_dsa_65": true,
       "chain_ok": true,
       "broken_index": null
     },
-    "verdict_id": "8eea2238-8376-4e58-80c2-fc5c94e7bca2",
+    "verdict_id": "067ddeb2-1089-4a6f-861a-bc44bacc7930",
     "reasons": [
       "high severity OSV advisory GHSA-2xpw-w6gg-jr37",
       "high severity OSV advisory GHSA-38jv-5279-wg99",
@@ -49,14 +49,14 @@
     "action": "block",
     "http": 403,
     "sha256": "bb407d0bb46395ca1241f829f5bd03f7e482f97f7d1936e26e98dacb201ed4ec",
-    "created_at": "2026-12-16T13:56:54.573717+00:00",
+    "created_at": "2026-12-16T14:03:45.254969+00:00",
     "proof": {
       "ed25519": true,
       "ml_dsa_65": true,
       "chain_ok": true,
       "broken_index": null
     },
-    "verdict_id": "2a7a533e-e615-48f8-b80b-d3f93138a077",
+    "verdict_id": "9077d705-2574-4ca4-b4f4-4183a5186da1",
     "reasons": [
       "critical OSV advisory GHSA-2gwj-7jmv-h26r",
       "critical OSV advisory GHSA-6r97-cj55-9hrq",

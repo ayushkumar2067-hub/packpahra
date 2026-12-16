@@ -6,9 +6,18 @@ ActTrident AI Hackathon 2026 · Software Supply Chain Security & Policy Enforcem
 
 An install hook can run before anyone has read the source. PackPahra checks the exact release before handing over a tarball. Even a low-scoring package can be quarantined when a version diff finds a new recipient. Each decision is signed with Ed25519 and ML-DSA-65.
 
-**[Watch or download the 90-second demo (MP4)](https://raw.githubusercontent.com/ayushkumar2067-hub/packpahra/main/docs/PackPahra.mp4)** · [Video in the repo](docs/PackPahra.mp4) · [Results from this run](docs/demo-run.json)
+**[Watch or download the extended demo · 2:52 (MP4)](https://raw.githubusercontent.com/ayushkumar2067-hub/packpahra/main/docs/PackPahra.mp4)** · [Video in the repo](docs/PackPahra.mp4)
 
-The captioned video shows the public clone at 0:06, `bash judge.sh` at 0:11 and the dashboard decisions at 0:34 (allow), 0:46 (quarantine) and 0:58 (block). The terminal replay condenses Docker output. Dashboard captures come from that same run.
+| Time | What to look for |
+|---|---|
+| 0:07 | Clone the public repository and run `bash judge.sh --extended` |
+| 0:40 | npm dashboard · Lodash 4.18.1 allowed, Lodash 4.17.21 quarantined and Minimist 1.2.5 blocked |
+| 1:16 | PyPI dashboard · idna 3.10 allowed, urllib3 1.26.4 quarantined and Django 2.2.1 blocked |
+| 1:52 | Live PyPI check of a known project and an invented name, followed by the saved watchlist entry |
+| 2:09 | Simulated registration · compare policy decisions for 10-day-old and 40-day-old releases |
+| 2:22 | Sandbox probe · verify denied sockets, resource limits and unprivileged execution |
+
+The captioned walkthrough pairs a condensed terminal replay with dashboard captures from the same fresh clone. Match the six verdict IDs to the [npm report](docs/demo-run.json) and [PyPI report](docs/wheel-checks.json). The [terminal transcript](docs/demo-terminal.txt) includes the extra commands used to show the live name lookup, individual watchlist tests and sandbox probe. The registration is simulated. No package was published.
 
 [Architecture](docs/ARCHITECTURE.md) · [Security and privacy](docs/SECURITY.md) · [Test evidence](docs/evidence.json) · [Benchmarks](docs/BENCHMARKS.md) · [Sample SBOM](docs/example.cdx.json) · [AI and open-source disclosure](docs/AI_USAGE.md)
 
@@ -21,27 +30,19 @@ git clone https://github.com/ayushkumar2067-hub/packpahra.git
 cd packpahra
 ```
 
-From the repository root, run this in Bash.
-
-```sh
-bash judge.sh
-```
-
-The command builds and starts all nine services, waits for readiness and checks the three releases below. It uses Compose defaults on a fresh clone. No host Node.js, npm, Python or manual setup is needed for these checks. Keep ports 4873, 8000 and 8081 free and allow internet access for the build, GitHub, npm and OSV.
-
-Look for **PASS 3/3** and open the [dashboard](http://localhost:8000/dashboard). Select a release to inspect its signed verdict. The command writes `screenshot-checks.json` on success and leaves the stack running. Rerun the same command to check again. Stop with `docker compose down`.
-
-A mismatch or unavailable service returns a nonzero exit code. Live advisories can change. Check the terminal output before relying on a saved report from a previous run.
-
-### Check both registries and the sandbox
-
-For the expanded demo, use this command instead of the default run shown in the video.
+From the repository root, run the command shown in the video.
 
 ```sh
 bash judge.sh --extended
 ```
 
-It runs the three npm checks, verifies three Python wheel downloads through the local index, tests a simulated missing-to-registered name transition and checks the hook restrictions in a disposable sandbox. Look for **PASS 6/6**. The live checks require access to PyPI and files.pythonhosted.org as well as the services above.
+This starts all nine services, checks three npm releases and three PyPI wheels, tests the watchlist with simulated registration data and verifies hook restrictions in a disposable sandbox. Keep ports 4873, 8000 and 8081 free. The build and live checks require internet access to GitHub, npm, OSV, PyPI and files.pythonhosted.org. Docker supplies Python and Node.js.
+
+Look for **PASS 6/6** and open the [dashboard](http://localhost:8000/dashboard). Select a release to inspect its signed verdict. The command writes `screenshot-checks.json` and `wheel-checks.json` and leaves the stack running. Stop with `docker compose down`.
+
+For a shorter npm-only check, use `bash judge.sh` and look for **PASS 3/3**. A mismatch or unavailable service returns a nonzero exit code. Advisories can change. Check the terminal output before relying on an earlier report.
+
+### Python wheel results
 
 | PyPI release | Gateway decision | What the check verifies |
 |---|---|---|
@@ -51,7 +52,7 @@ It runs the three npm checks, verifies three Python wheel downloads through the 
 
 Both denials return JSON with a verdict ID. The script verifies both signatures, the audit chain and the mixed npm/PyPI inventory. [Recorded Python results](docs/wheel-checks.json) · [Live test script](demo/python_checks.py)
 
-## Three live dashboard results
+## npm dashboard examples
 
 We checked **11 npm releases from eight GitHub projects**. The gateway served eight, held two for review and blocked one. Each dashboard screenshot shows the signed audit entry. Select an image to read it at full size.
 
@@ -93,7 +94,7 @@ We used OpenAI Codex extensively to implement the design, generate fixtures and 
 
 Use Git, Bash, curl 7.71+, Docker Desktop with Compose v2 or later, Node.js 20+ and npm. Start Docker and make sure local ports 4873, 8000 and 8081 are free. The build and live checks need internet access. On Apple Silicon, Docker Desktop may use amd64 emulation for OPA.
 
-If you already ran `bash judge.sh`, skip this setup block and continue with the seed script. For manual setup, the health check retries while the API starts.
+If you already ran either judge command, skip this setup block and continue with the seed script. For manual setup, the health check retries while the API starts.
 
 ```sh
 [ -f .env ] || cp .env.example .env
@@ -125,7 +126,7 @@ Seed scripts publish only to local Verdaccio on port 4873. The original four sce
 
 ### Reproduce the three screenshots
 
-`bash judge.sh` already runs this check. To repeat just the verification against a running stack with OSV enabled, use the following command. It reads tagged GitHub manifests, requests each release through the gateway and verifies both signatures and the audit chain.
+Both judge commands already run this npm check. To repeat just the verification against a running stack with OSV enabled, use the following command. It reads tagged GitHub manifests, requests each release through the gateway and verifies both signatures and the audit chain.
 
 ```sh
 docker compose exec -T verdict python - --screenshots < demo/repository_checks.py > screenshot-checks.json
