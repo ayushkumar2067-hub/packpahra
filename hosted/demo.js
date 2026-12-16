@@ -1,4 +1,14 @@
 const video = document.querySelector('video');
+// Keep the accessible speech track separate from the original on-screen labels.
+if (window.VTTCue && video.addTextTrack) {
+  const track = video.addTextTrack('captions', 'English', 'en');
+  track.mode = 'hidden';
+  for (const [start,end,text] of narration) {
+    const cue = new VTTCue(start,end,text);
+    cue.line = 1;
+    track.addCue(cue);
+  }
+}
 const chapters = [
   [0,'Launch from GitHub'], [16,'Allow · lodash'], [27,'Quarantine · urllib3'],
   [38,'Block · minimist'], [49,'Compare live results'], [60,'Full gateway'],

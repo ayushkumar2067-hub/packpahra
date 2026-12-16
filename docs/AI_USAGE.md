@@ -8,6 +8,10 @@ The [demo](PackPahra.mp4) opens with a signed-out Chrome recording of the public
 
 The full gateway segment starts at 1:00 and uses a timed replay of commands and output from a public clone of commit `7200691`. We condensed Docker logs, used cached build layers and started with empty application volumes. The six dashboard captures, [npm report](demo-run.json), [wheel report](wheel-checks.json) and [terminal transcript](demo-terminal.txt) come from that run. The PyPI lookup for the invented name used the live registry. Temporary test tables simulated registration. The isolation test used a disposable container. Codex prepared the captions and assembled the walkthrough. The README screenshots and [extended fixture evidence](evidence.json) are separate runs. Verdict IDs and audit roots vary. The project uses XGBoost and deterministic OPA rules at runtime. No hosted generative model receives package source for a verdict.
 
+## English narration
+
+Codex scripted the [voiceover](TRANSCRIPT.md) to follow the captured actions. We generated the speech locally with the [Kokoro model](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) and the bundled `af_heart` voice using `kokoro-js` 1.2.1. The narrator is synthetic. FFmpeg normalized the audio and added it to the original 1080p video. The web player includes optional timed captions.
+
 ## Open-source components, tools and external data
 
 | Role | What we used |

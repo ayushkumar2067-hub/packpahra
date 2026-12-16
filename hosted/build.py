@@ -70,6 +70,6 @@ def page(source):
     return ['text/html',source.replace('</head>',icon+'\n</head>')]
 assets={'/shield.svg':['image/svg+xml',(here/'shield.svg').read_text()],
         '/demo':page((here/'demo.html').read_text()),
-        '/ui/demo.js':['text/javascript',(here/'demo.js').read_text()],
+        '/ui/demo.js':['text/javascript','const narration='+(here/'narration.json').read_text()+';\n'+(here/'demo.js').read_text()],
         '/':page(html),'/ui/console.js':['text/javascript',js],'/ui/console.css':['text/css',css]}
 Path(sys.argv[1]).write_text('const assets='+json.dumps(assets)+';\n'+(here/'worker.mjs').read_text())

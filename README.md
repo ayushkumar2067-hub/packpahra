@@ -4,7 +4,7 @@
 
 **[Open the public dashboard](https://packpahra.opencormorant64.chatgpt.site/)** · No login, installation or Docker required.
 
-[Watch the 3:52 demo](https://packpahra.opencormorant64.chatgpt.site/demo) · [Jump to the video chapters](#demo-video)
+[Watch the narrated demo · 3:52](https://packpahra.opencormorant64.chatgpt.site/demo) · [Jump to the video chapters](#demo-video)
 
 Under **Try a live example**, click any button to run a fresh registry and OSV check. No typing required.
 
@@ -28,7 +28,9 @@ An install hook can run before anyone has read the source. PackPahra checks the 
 
 ## Demo video
 
-**[Play the walkthrough in your browser](https://packpahra.opencormorant64.chatgpt.site/demo)** · [Download MP4](https://raw.githubusercontent.com/ayushkumar2067-hub/packpahra/main/docs/PackPahra.mp4) · 3:52 · On-screen captions · No audio
+**[Play the walkthrough in your browser](https://packpahra.opencormorant64.chatgpt.site/demo)** · [Download MP4](https://raw.githubusercontent.com/ayushkumar2067-hub/packpahra/main/docs/PackPahra.mp4?v=voice1) · [Read the transcript](docs/TRANSCRIPT.md)
+
+The walkthrough runs **3:52** and includes an English AI voiceover. Press Play or select a chapter to start with sound. Use the player’s caption control for the full narration.
 
 | Time | What to look for |
 |---|---|
