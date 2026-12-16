@@ -1,0 +1,294 @@
+"""Registry verdict pipeline, signed evidence, and read-only inspection API."""
+
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from hashlib import sha256, sha512
+from pathlib import Path
+from typing import Literal
+from uuid import UUID, uuid4
+import json, asyncio
+from . import queue
+import threading
+import time
+import psycopg, redis, httpx
+from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+from . import audit, intel
+from .signer import Signer
+from .scoring import score
+
+cache = redis.Redis(host="redis", socket_timeout=2)
+policy = sha256(Path("/policy/packpahra.rego").read_bytes()).hexdigest()
+revision = sha256(Path("/models/xgb.json").read_bytes()).hexdigest()
+
+
+@asynccontextmanager
+async def lifespan(app):
+    with psycopg.connect() as db:
+        db.execute(Path("app/schema.sql").read_text())
+    app.state.signer = Signer()
+    task = asyncio.create_task(queue.serve(finalize))
+    try:
+        yield
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+
+app = FastAPI(title="PackPahra", lifespan=lifespan)
+
+
+class Request(BaseModel):
+    ecosystem: Literal["npm"] = "npm"
+    name: str = Field(
+        pattern=r"^(@[a-z0-9._-]+/)?[a-z0-9_][a-z0-9._-]*$", max_length=214
+    )
+    version: str = Field(pattern=intel.VERSION, max_length=128)
+    client: str | None = None
+
+
+@app.get("/healthz")
+def health():
+    return {"status": "ok"}
+
+
+@app.get("/dashboard")
+@app.get("/")
+def dashboard():
+    return FileResponse("app/dashboard.html")
+
+
+@app.get("/v1/keys")
+def keys():
+    return app.state.signer.public
+
+
+@app.get("/v1/audit/root")
+def root():
+    return audit.root()
+
+
+@app.get("/v1/verdicts")
+def recent(limit: int = Query(50, ge=1, le=200)):
+    return audit.recent(limit)
+
+
+@app.get("/v1/verdicts/{vid}")
+def lookup(vid: UUID):
+    rows = audit.recent(1, vid)
+    if not rows:
+        raise HTTPException(404, "Unknown verdict")
+    return rows[0]
+
+
+@app.post("/v1/verify")
+def verify(body: dict):
+    try:
+        stored = lookup(UUID(body["verdict_id"]))
+    except (KeyError, ValueError, TypeError, AttributeError):
+        raise HTTPException(422, "Invalid verdict ID")
+    v = stored if len(body) == 1 else body
+    bad = audit.check()
+    return dict(
+        **app.state.signer.verify(v),
+        chain_ok=bad is None and v == stored,
+        broken_index=bad,
+    )
+
+
+@app.post("/v1/features")
+def features(req: Request):
+    return intel.analyze(req.name, req.version, intel.tarball(req.name, req.version))
+
+
+# One short-lived response per stripe bounds memory and coalesces bursts.
+# The gateway separately verifies every served archive against the signed digest.
+locks = [threading.Lock() for _ in range(256)]
+hot = {}
+
+
+@app.post("/v1/verdicts")
+def judge(req: Request):
+    identity = (req.name, req.version)
+    stripe = hash(identity) % len(locks)
+    with locks[stripe]:
+        previous = hot.get(stripe)
+        if previous and previous[0] == identity and previous[1] > time.monotonic():
+            return Response(
+                previous[2], media_type="application/json", headers={"X-Cache": "HIT"}
+            )
+        response = Response(media_type="application/json")
+        doc = assess(req, response)
+        payload = json.dumps(doc).encode()
+        if doc["action"] in ("allow", "block"):
+            hot[stripe] = (identity, time.monotonic() + 1, payload)
+        return Response(
+            payload,
+            media_type="application/json",
+            headers={"X-Cache": response.headers["X-Cache"]},
+        )
+
+
+def assess(req: Request, response: Response):
+    n, v = req.name, req.version
+    blob = intel.tarball(n, v)
+    digest = sha256(blob).hexdigest()
+    key = f"verdict:npm:{n}@{v}:{digest}:{policy}:{revision}"
+    cached = cache.get(key)
+    if cached:
+        doc = json.loads(cached)
+        if (
+            doc["name"],
+            doc["version"],
+            doc["tarball_sha256"],
+            doc["policy_version"],
+            doc["model_version"],
+        ) == (n, v, digest, policy, revision) and all(
+            app.state.signer.verify(doc).values()
+        ):
+            response.headers["X-Cache"] = "HIT"
+            return doc
+    response.headers["X-Cache"] = "MISS"
+    active = queue.pending(key)
+    if active:
+        return lookup(active)
+    f = intel.analyze(n, v, blob)
+    f.pop("scripts", None)
+    f.pop("secret_reads", None)
+    f["sha512"] = sha512(blob).hexdigest()
+    return decide(n, v, digest, key, f)
+
+
+def finalize(parent, result):
+    job = queue.context(parent)
+    if not job:
+        return
+    key, f = job
+    previous = lookup(UUID(parent))
+    n, v = previous["name"], previous["version"]
+    with locks[hash((n, v)) % len(locks)]:
+        if queue.context(parent):
+            decide(n, v, previous["tarball_sha256"], key, f, parent, result)
+
+
+def decide(n, v, digest, key, f, parent=None, result=None):
+    risk, top = score(f)
+    inputs = {
+        k: f[k]
+        for k in (
+            "age_days",
+            "osv_malicious",
+            "hallucinated_name",
+            "install_script_network",
+            "install_script_reads_secrets",
+            "new_hosts",
+            "new_email_addresses",
+        )
+    }
+    needs_trace = not parent and (f["has_install_script"] or 0.5 <= risk <= 0.8)
+    if parent:
+        inputs.update(
+            sb_secret_reads=result.get("sb_secret_reads", False),
+            sb_connect_attempts=result.get("sb_connect_attempts", False),
+            sb_failed=result.get("status") != "completed" or result.get("sb_exec_shell") is not True,
+        )
+    trace = result or {"status": "not_needed"}
+    res = intel.client.post(
+        "http://opa:8181/v1/data/packpahra/decision",
+        json={"input": dict(inputs, risk_score=risk, sandbox_pending=needs_trace)},
+    )
+    res.raise_for_status()
+    result = res.json()["result"]
+    pending = needs_trace and result["action"] != "block"
+    if pending:
+        trace = {"status": "pending"}
+    elif needs_trace:
+        result["reasons"] = [
+            r for r in result["reasons"] if r != "sandbox result pending"
+        ]
+    reasons = result["reasons"]
+    explanation = (
+        ". ".join(reasons) or "No block or quarantine rule matched this release."
+    )
+    if f["osv_status"] == "osv_unavailable":
+        reasons.append("osv_unavailable")
+    verdict = dict(
+        verdict_id=str(uuid4()),
+        ecosystem="npm",
+        name=n,
+        version=v,
+        tarball_sha256=digest,
+        action=result["action"],
+        risk_score=risk,
+        reasons=reasons,
+        top_features=top,
+        explanation=explanation,
+        tiers_run=[0, 1, 2] + ([3] if parent else []),
+        tarball_sha512=f["sha512"],
+        crypto_indicators=f.get("crypto_indicators", []),
+        parent_verdict_id=parent,
+        sandbox=trace,
+        policy_version=policy,
+        model_version=revision,
+        osv_status=f["osv_status"],
+        age_days=f["age_days"],
+        simulated_age=digest in intel.ages,
+        previous_version=f["previous_version"],
+        created_at=datetime.now(timezone.utc).isoformat(),
+    )
+    doc = audit.append(
+        app.state.signer.sign(verdict), job=(key, f) if pending else None, parent=parent
+    )
+    if doc["action"] in ("allow", "block"):
+        cache.setex(key, 300, json.dumps(doc))
+    return doc
+
+
+@app.get("/v1/verdicts/{vid}/followup")
+def followup(vid: UUID):
+    with psycopg.connect() as db:
+        row = db.execute(
+            "SELECT final_id FROM sandbox_jobs WHERE id=%s", (vid,)
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "No sandbox job")
+    return lookup(row[0] or vid)
+
+
+@app.get("/v1/inventory")
+def inventory():
+    """Snapshot of recent signed decisions for the dashboard, one per release."""
+    from cli.sbom import build
+    import base64
+
+    rows = audit.recent(100)
+    releases = {}
+    for doc in rows:
+        key = (doc["name"], doc["version"])
+        if key in releases or not doc.get("tarball_sha512"):
+            continue
+        if not all(app.state.signer.verify(doc).values()):
+            raise HTTPException(409, "Signature verification failed")
+        releases[key] = doc
+    if audit.check() is not None:
+        raise HTTPException(409, "Audit chain verification failed")
+    lock = {
+        "lockfileVersion": 3,
+        "packages": {
+            str(i): dict(
+                name=n,
+                version=v,
+                integrity="sha512-"
+                + base64.b64encode(bytes.fromhex(d["tarball_sha512"])).decode(),
+            )
+            for i, ((n, v), d) in enumerate(releases.items())
+        },
+    }
+    return Response(
+        json.dumps(build(lock, lambda n, v: releases[n, v]), indent=2),
+        media_type="application/json",
+        headers={
+            "Content-Disposition": "attachment; filename=packpahra-reviewed.cdx.json"
+        },
+    )

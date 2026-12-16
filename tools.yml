@@ -1,0 +1,17 @@
+services:
+  mcp:
+    build: ./mcp_server
+    profiles: [tools]
+  go:
+    image: golang:1.24-alpine
+    working_dir: /src
+    volumes: ["./gateway:/src"]
+    profiles: [tools]
+  fmt:
+    image: ghcr.io/astral-sh/ruff:0.11.12
+    volumes: ["./verdict:/src/verdict", "./cli:/src/cli", "./ml:/src/ml", "./demo:/src/demo", "./mcp_server:/src/mcp_server", "./bench:/src/bench", "./sandbox:/src/sandbox", "./worker:/src/worker"]
+    profiles: [tools]
+  k6:
+    image: grafana/k6:0.57.0
+    volumes: ["./bench:/bench:ro"]
+    profiles: [tools]

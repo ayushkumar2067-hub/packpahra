@@ -1,0 +1,82 @@
+services:
+  nats:
+    image: nats:2.11-alpine
+    command: ["-js", "-sd", "/store"]
+    volumes: ["jetstream:/store"]
+  worker:
+    build: ./worker
+    restart: unless-stopped
+    depends_on: [nats, verdict, sandbox]
+    environment:
+      UPSTREAM_REGISTRY: ${UPSTREAM_REGISTRY:-http://verdaccio:4873}
+    volumes: ["spool:/spool"]
+  sandbox:
+    build: ./sandbox
+    network_mode: none
+    restart: unless-stopped
+    read_only: true
+    init: true
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, KILL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=128m,nosuid,nodev,mode=1777"]
+    pids_limit: 64
+    mem_limit: 512m
+    cpus: 1
+    volumes: ["spool:/spool"]
+  redis:
+    image: redis:7-alpine
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-demo-only}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "pack"]
+      interval: 2s
+      retries: 30
+  opa:
+    image: openpolicyagent/opa:1.4.2
+    command: ["run","--server","--addr=:8181","/policy"]
+    volumes: ["./policy:/policy:ro"]
+  verdaccio:
+    image: verdaccio/verdaccio:5
+    volumes: ["./demo/verdaccio/config.yaml:/verdaccio/conf/config.yaml:ro", "packages:/verdaccio/storage"]
+    ports: ["127.0.0.1:4873:4873"]
+  verdict:
+    build: ./verdict
+    environment:
+      PGHOST: postgres
+      PGUSER: pack
+      PGPASSWORD: ${POSTGRES_PASSWORD:-local-demo-only}
+      UPSTREAM_REGISTRY: ${UPSTREAM_REGISTRY:-http://verdaccio:4873}
+      OSV_ENABLED: ${OSV_ENABLED:-true}
+      OMP_NUM_THREADS: "1"
+    volumes: ["keys:/keys", "./data:/data:ro", "./models:/models:ro", "./policy:/policy:ro", "./cli:/app/cli:ro", "./ml:/app/ml:ro"]
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      nats:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      opa:
+        condition: service_started
+      verdaccio:
+        condition: service_started
+  gateway:
+    build: ./gateway
+    environment:
+      UPSTREAM_REGISTRY: ${UPSTREAM_REGISTRY:-http://verdaccio:4873}
+      PUBLIC_REGISTRY: ${PUBLIC_REGISTRY:-http://localhost:8081}
+      VERDICT_URL: ${VERDICT_URL:-http://verdict:8000}
+    ports: ["127.0.0.1:8081:8081"]
+    depends_on: [verdict]
+volumes:
+  jetstream:
+  spool:
+  pgdata:
+  packages:
+  keys:

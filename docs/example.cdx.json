@@ -1,0 +1,108 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:ab1c75a3-6202-43e3-b7df-44068049ad45",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-16T09:39:28.146591+00:00"
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "pp-demo-trace",
+      "version": "1.0.0",
+      "purl": "pkg:npm/pp-demo-trace@1.0.0",
+      "bom-ref": "dd9f74b5-5928-503b-9ef1-673b487634d9",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d42198781c5be2d178900be86abe274490ad506f5135929fe93502f3467fc40084944bea572737906162643b95444142b3255d7dcda2189f559a5c6f4bff853d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "packpahra:status",
+          "value": "allow"
+        },
+        {
+          "name": "packpahra:verdict_id",
+          "value": "7bd2dc29-1fc2-4d60-b3f3-ed8259901714"
+        },
+        {
+          "name": "packpahra:sha256",
+          "value": "cab9d8d1d4b66c820229e2901d66b4cc6a8ee8478862b954af3483848a960088"
+        },
+        {
+          "name": "packpahra:sandbox",
+          "value": "completed"
+        },
+        {
+          "name": "packpahra:crypto_indicators",
+          "value": "sha256"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pp-demo-failure",
+      "version": "1.0.0",
+      "purl": "pkg:npm/pp-demo-failure@1.0.0",
+      "bom-ref": "e23c12d5-99dc-5201-bb8f-705810ee7f19",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5f78d0ebfa9c5de33cb61a3d0c69f941b2d48197b6a992d44cdb6cfd8596ec82fadf5f2b119da750402bd6d89e4ed92e0cad39611a9cf1f0f52d850477d6aa09"
+        }
+      ],
+      "properties": [
+        {
+          "name": "packpahra:status",
+          "value": "quarantine"
+        },
+        {
+          "name": "packpahra:verdict_id",
+          "value": "77ab432b-8381-4fb3-b60d-4dea6548a838"
+        },
+        {
+          "name": "packpahra:sha256",
+          "value": "958407f8ff8e03ce20308f77d68ed199ab4c77b6e788286ba107fb00070e3711"
+        },
+        {
+          "name": "packpahra:sandbox",
+          "value": "failed"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pp-demo-tokengrab",
+      "version": "1.0.0",
+      "purl": "pkg:npm/pp-demo-tokengrab@1.0.0",
+      "bom-ref": "73fc6cfb-3a8c-51bc-99c5-9e8ef8bce990",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6b80892771cd49f29ea85b409b22d9d1e2415c8f8b7f655884031e8c169891a9ace2facaca8f6a4f978bb7cb0cd049e614be368cd17a2bcc23c544a1ad7b598a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "packpahra:status",
+          "value": "block"
+        },
+        {
+          "name": "packpahra:verdict_id",
+          "value": "e21c29c6-d835-436a-8d7d-510613245e29"
+        },
+        {
+          "name": "packpahra:sha256",
+          "value": "664d97eaf2c3291580fed5f0d5de4eb1399427588437c6294a03b459fa97cff0"
+        },
+        {
+          "name": "packpahra:sandbox",
+          "value": "not_needed"
+        }
+      ]
+    }
+  ]
+}

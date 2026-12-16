@@ -1,0 +1,143 @@
+{
+  "verdicts": [
+    {
+      "package": "lodash@4.17.21",
+      "action": "allow",
+      "score": 0.0024,
+      "reasons": [],
+      "sandbox": {
+        "status": "not_needed"
+      },
+      "id": "076ca66d-6780-462a-ae49-a2556e2ce4e0",
+      "proof": {
+        "ed25519": true,
+        "ml_dsa_65": true,
+        "chain_ok": true,
+        "broken_index": null
+      }
+    },
+    {
+      "package": "pp-demo-tokengrab@1.0.0",
+      "action": "block",
+      "score": 0.9833,
+      "reasons": [
+        "install script reads secrets and contacts a network host",
+        "risk score 0.98 exceeds 0.80",
+        "version published less than 7 days ago"
+      ],
+      "sandbox": {
+        "status": "not_needed"
+      },
+      "id": "e21c29c6-d835-436a-8d7d-510613245e29",
+      "proof": {
+        "ed25519": true,
+        "ml_dsa_65": true,
+        "chain_ok": true,
+        "broken_index": null
+      }
+    },
+    {
+      "package": "pp-demo-mailer@1.0.15",
+      "action": "allow",
+      "score": 0.0026,
+      "reasons": [],
+      "sandbox": {
+        "status": "not_needed"
+      },
+      "id": "245c4969-6322-47d9-a9ef-bd0e0e171502",
+      "proof": {
+        "ed25519": true,
+        "ml_dsa_65": true,
+        "chain_ok": true,
+        "broken_index": null
+      }
+    },
+    {
+      "package": "pp-demo-mailer@1.0.16",
+      "action": "quarantine",
+      "score": 0.0026,
+      "reasons": [
+        "new outbound host or email address since the previous version"
+      ],
+      "sandbox": {
+        "status": "not_needed"
+      },
+      "id": "b1da1b1a-5530-4d0c-a347-266681a29825",
+      "proof": {
+        "ed25519": true,
+        "ml_dsa_65": true,
+        "chain_ok": true,
+        "broken_index": null
+      }
+    },
+    {
+      "package": "react-form-guard-pro@0.0.1",
+      "action": "block",
+      "score": 0.0058,
+      "reasons": [
+        "AI-hallucinated package name published in the last 30 days",
+        "version published less than 7 days ago"
+      ],
+      "sandbox": {
+        "status": "not_needed"
+      },
+      "id": "3a97a933-4853-493e-836f-f57f25711186",
+      "proof": {
+        "ed25519": true,
+        "ml_dsa_65": true,
+        "chain_ok": true,
+        "broken_index": null
+      }
+    },
+    {
+      "package": "pp-demo-trace@1.0.0",
+      "action": "allow",
+      "score": 0.0043,
+      "reasons": [],
+      "sandbox": {
+        "status": "completed",
+        "sb_exec_shell": true,
+        "sb_secret_reads": false,
+        "sb_connect_attempts": false
+      },
+      "id": "7bd2dc29-1fc2-4d60-b3f3-ed8259901714",
+      "proof": {
+        "ed25519": true,
+        "ml_dsa_65": true,
+        "chain_ok": true,
+        "broken_index": null
+      }
+    },
+    {
+      "package": "pp-demo-failure@1.0.0",
+      "action": "quarantine",
+      "score": 0.0043,
+      "reasons": [
+        "sandbox could not complete the trace"
+      ],
+      "sandbox": {
+        "status": "failed",
+        "sb_exec_shell": true,
+        "sb_secret_reads": false,
+        "sb_connect_attempts": false
+      },
+      "id": "a1c3bb3c-e4ba-4a01-81eb-713dbf5b256a",
+      "proof": {
+        "ed25519": true,
+        "ml_dsa_65": true,
+        "chain_ok": true,
+        "broken_index": null
+      }
+    }
+  ],
+  "edited_copy": {
+    "ed25519": false,
+    "ml_dsa_65": false,
+    "chain_ok": false,
+    "broken_index": null
+  },
+  "audit": {
+    "count": 88,
+    "root": "e145af05e9d01a6c9222a3b53e1f2f177ef9250cfd36e9abdedb1c9f4742ad34"
+  }
+}

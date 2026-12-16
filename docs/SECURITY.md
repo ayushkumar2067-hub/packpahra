@@ -1,0 +1,24 @@
+# Security boundaries
+
+Local evaluation only. The unauthenticated dashboard, registry and API bind to loopback. Local processes can call them, including anonymous publication for the reserved fixtures. Never expose those ports publicly. The demo database password is for disposable development.
+
+| STRIDE threat | Prototype control and remaining work |
+| --- | --- |
+| Spoofing | Fixed registry and API origins. Add service authentication and TLS before remote use. |
+| Tampering | Tarball hash comparison, dual signatures, append-only triggers and a hash chain. Database administrators can override triggers. Anchor roots externally to detect history rollback. |
+| Repudiation | Verdict IDs and timestamps identify decisions. User identity and per-install logs are outside the signed record. |
+| Information disclosure | Public npm package names and versions can reach npm and OSV. Set OSV_ENABLED=false to disable OSV. Registry paths appear in logs. Avoid private names and sensitive archives. |
+| Denial of service | Download and unpacking limits of 50 MiB, member limit of 10,000, network timeouts. CPU and aggregate memory still require quotas and rate limiting. |
+| Elevation of privilege | The API never executes packages. Only the offline runner executes hooks. No Docker socket is mounted. Restrict registry access and use non-root workers before deployment. |
+
+The Go edge denies unsupported routes and unavailable verdicts. It supports standard registry tarball paths only. A cached allow covers one digest. The API can reuse a response for one second before fetching the archive again. Redis decisions last five minutes and may lag new advisories. Quarantines bypass both caches. OSV failure is recorded and other checks proceed. Restart both policy and API services after rule changes.
+
+Static indicators cover package code including comments and unreachable paths. Install-hook attribution uses package-wide co-occurrence. It can overstate behavior and miss obfuscated flows. Dynamic analysis is limited to explicit lifecycle hooks. The CLI and MCP tool advise clients. Only traffic actually routed through the gateway is gated.
+
+Ed25519 uses cryptography. ML-DSA-65 uses pqcrypto in place of liboqs-python. Keys are generated in a Docker volume with mode 0600. Keep backups separate from the database and use an HSM or Vault with a rotation plan for deployment. No private keys belong in source control.
+
+## Offline runner
+
+The networkless Docker container has a read-only root, a 128 MiB tmpfs, 512 MiB memory, one CPU, 64 PIDs and no new privileges. The supervisor retains SETUID, SETGID and KILL for dropping privileges and enforcing a timeout. The child uses UID and GID 65534, a minimal environment and a fake home. The root-only shared spool is separate from the child’s temporary workspace. The supervisor rejects unsafe archive members and limits unpacked bytes. It exits after each job so the container restarts with fresh temporary storage.
+
+This is the Docker fallback, without gVisor. strace observes shell starts, secret-path opens and IP connection attempts. Observed attempts do not establish successful reads or transfers. A 60-second timeout, failed hook, missing trace or digest mismatch holds the release. The runner does not install dependencies, permit outbound network access or simulate implicit native builds. Only exercise the supplied harmless fixtures on the development stack. Use a separate hardened VM for production review. The internal NATS network and spool are trusted. Add broker authentication, per-subject authorization and signed worker results before sharing the environment.

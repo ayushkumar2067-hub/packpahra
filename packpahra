@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+root=$(cd "$(dirname "$0")" && pwd)
+if [ "${1:-}" = sbom ] && [ "${2:-}" != --help ]; then
+  if [ "$#" -ne 4 ] || { [ "$3" != -o ] && [ "$3" != --output ]; }; then
+    echo 'Usage: ./packpahra sbom package-lock.json -o sbom.cdx.json' >&2
+    exit 2
+  fi
+  if [ "$2" -ef "$4" ]; then echo 'Choose a separate output file' >&2; exit 2; fi
+  temp=$(mktemp "$4.XXXXXX")
+  trap 'unlink "$temp"' EXIT
+  docker compose -f "$root/docker-compose.yml" exec -T verdict python -m cli.packpahra sbom - < "$2" > "$temp"
+  mv "$temp" "$4"
+  trap - EXIT
+  exit
+fi
+exec docker compose -f "$root/docker-compose.yml" exec -T verdict python -m cli.packpahra "$@"

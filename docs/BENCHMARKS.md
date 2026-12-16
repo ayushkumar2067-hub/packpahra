@@ -1,0 +1,29 @@
+# Local measurements
+
+16 December 2026. macOS 26.0.1, arm64, Docker Desktop. The benchmark targets the verdict API within Compose. It excludes npm client work, gateway downloads and package extraction on the client.
+
+| Experiment | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| 100 sequential warm requests, initial build | 1.79 ms | 3.58 ms | 5.01 ms |
+| 50 virtual users for 30 s, initial build | 69.34 ms | 123.46 ms | 164.36 ms |
+| 20 sequential cold decisions, initial build | 707 ms | 1546 ms | — |
+
+The initial warm test missed the 50 ms p95 goal. k6 measured 480.82 requests/s with zero HTTP failures. 40 of 18,154 iterations failed the cached-allow assertion during a burst of duplicate assessments. The API was downloading and hashing the same archive per request. The cold run recorded 20 HTTP 200 cache misses and met the 3 s p95 goal. These exact packages are listed in bench/cold.py.
+
+## Reproduce
+
+Run on an active stack after seeding. For a cold run, wait for previous decisions to expire. The cold script only reports aggregate times for 20 misses. Verdaccio may already have cached registry content.
+
+```sh
+docker compose exec -T verdict python - < bench/warm.py
+docker compose -f docker-compose.yml -f tools.yml run --rm k6 run --quiet /bench/verdict_load.js
+docker compose exec -T verdict python - < bench/cold.py
+```
+
+## Repeat after request coalescing
+
+50 virtual users requested the same warm lodash version for 30 seconds. All 165,088 cached-allow checks passed. k6 recorded 5,499.30 requests/s, median 8.51 ms, p95 12.25 ms and p99 22.18 ms. This meets the 50 ms target for repeated requests to one release. The API now reuses the signed response for one second and serializes identical misses. The result does not measure a diverse workload, Redis-only latency or npm install time.
+
+## Submission build
+
+With the queue, sandbox and revised model installed, the same 50-user, 30-second warm API workload passed 161,278 of 161,278 checks. k6 measured 5,373.39 requests/s, p50 8.61 ms, p95 13.28 ms and p99 22.96 ms with no HTTP failures. A repeated allowed release does not invoke the sandbox. Cold measurements above are from the earlier build.

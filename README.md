@@ -1,0 +1,103 @@
+# PackPahra
+
+**A self-hosted security gate for npm installs requested by developers, CI and AI agents.**
+
+An install hook can run before anyone has read the source. PackPahra checks the exact release before handing over a tarball. Even a low-scoring package can be quarantined when a version diff finds a new recipient. Each decision is signed with Ed25519 and ML-DSA-65.
+
+[96-second walkthrough](docs/PackPahra.mp4) · [Architecture](docs/ARCHITECTURE.md) · [Test evidence](docs/evidence.json) · [Sample SBOM](docs/example.cdx.json) · [AI disclosure](docs/AI_USAGE.md)
+
+## Team and AI disclosure
+
+Adwitya Xavier Majhi, Ayush Kumar and Sashanth S R developed the original PackPahra concept, selected the problem and designed the approach presented in the project brief. Our design brings install-time enforcement, agent checks, release comparisons and independently checkable signatures into one workflow.
+
+We used OpenAI Codex extensively to implement the design, generate fixtures and tests, train and evaluate the prototype model, debug the services, run benchmarks, and prepare documentation and the video. XGBoost scores releases at runtime. OPA makes the policy decision. [Detailed disclosure](docs/AI_USAGE.md)
+
+## Run the demo
+
+Install Docker Desktop with Compose v2 or later, Node.js 20+ and npm. Start Docker, open the project root and run the following. The initial build and public npm example need internet access.
+
+```sh
+cp .env.example .env
+docker compose up -d --build
+curl -fsS --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/healthz
+bash demo/seed.sh
+bash demo/run_demo.sh
+docker compose exec -T verdict python - < demo/sandbox_test.py
+./packpahra sbom demo/package-lock.json -o sbom.cdx.json
+```
+
+Open the [dashboard](http://localhost:8000/dashboard) and enter an exact release such as `pp-demo-trace@1.0.0`. Select a decision to inspect the policy reasons, SHAP contributions, trace and signatures. A pending verdict remains part of the history. Click **Check trace result** for the follow-up. An allowed repeat may return immediately from cache.
+
+| Release | Expected result | Evidence |
+| --- | --- | --- |
+| lodash@4.17.21 | Allow twice | The second check reuses a verdict ID |
+| pp-demo-tokengrab@1.0.0 | Block | Inert hook, credential and network indicators |
+| pp-demo-mailer@1.0.15 → 1.0.16 | Allow → quarantine | Added recipient at sink.invalid |
+| react-form-guard-pro@0.0.1 | Block | Recent release on the simulated name list |
+| pp-demo-trace@1.0.0 | Pending → allow | Harmless hashing hook completes offline |
+| pp-demo-failure@1.0.0 | Pending → quarantine | Hook exits with an error |
+
+Seed scripts publish only to local Verdaccio on port 4873. The original four scenarios use npm with disposable caches and disabled lifecycle scripts. The two additional scenarios exercise the offline runner. Known demo hashes use simulated release ages to isolate policy rules. The invented-name list contains one supplied example.
+
+## How it works
+
+```mermaid
+flowchart LR
+  npm --> Gateway --> API
+  Gateway --> Verdaccio
+  CLI --> API
+  MCP --> API
+  API --> Redis
+  API --> Scan --> XGBoost --> OPA
+  API --> JetStream --> Worker --> Sandbox
+  Worker --> JetStream --> API
+  API --> Signer --> PostgreSQL
+```
+
+Use the [API explorer](http://localhost:8000/docs) to inspect requests. The gateway on port 8081 refuses blocked, quarantined and unavailable decisions. It checks the actual archive against the signed SHA-256 before serving it. The dashboard exports a CycloneDX inventory of recent reviewed releases. For a specific application, use the lockfile CLI instead.
+
+```sh
+./packpahra check npm lodash@4.17.21
+./packpahra verify YOUR_VERDICT_UUID
+./packpahra sbom package-lock.json -o sbom.cdx.json
+npm view lodash version --registry http://localhost:8081
+```
+
+Replace YOUR_VERDICT_UUID with the check output. npm lockfiles v2 and v3 are supported. The exporter checks local signatures, the audit chain and SHA-256 or SHA-512 integrity. Unassessed, missing-integrity or mismatched releases receive no approval. Crypto indicators are static string matches. The export is a flat component inventory.
+
+## Agent integration
+
+Build the optional MCP server with `docker compose -f docker-compose.yml -f tools.yml build mcp`. Replace both paths with the absolute paths on your machine.
+
+```json
+{
+  "mcpServers": {
+    "packpahra": {
+      "command": "docker",
+      "args": ["compose","-f","/path/to/packpahra/docker-compose.yml","-f","/path/to/packpahra/tools.yml","run","--rm","--no-deps","-T","mcp"]
+    }
+  }
+}
+```
+
+The stdio tools are check_package(ecosystem, name, version) and safe_install_command(name, version). The latter returns a reason for react-form-guard-pro@0.0.1. It only suggests a command on allow and never executes it.
+
+## Validation and performance
+
+```sh
+docker compose exec -T verdict python -m pytest -q
+docker compose -f docker-compose.yml -f tools.yml run --rm go go test -v ./...
+docker compose run --rm opa test /policy -v
+docker compose exec -T verdict python - < demo/evidence.py
+docker compose -f docker-compose.yml -f tools.yml run --rm k6 run --quiet /bench/verdict_load.js
+```
+
+The local run passed 11 Python, 3 Go and 14 Rego tests. With 50 concurrent users repeatedly checking one warm release, API p95 was 13.28 ms. An earlier cold test of 20 releases measured 1.55 s p95. See [benchmarks](docs/BENCHMARKS.md) and [model evaluation](docs/EVALUATION.md).
+
+The bootstrap model uses 228 assumed-benign installed npm dependencies, 120 simulated clean hooks for training and 400 synthetic risk patterns. Held-out metrics describe this sample only. Rebuild with `bash ml/rebuild.sh /absolute/path/to/node_modules /another/node_modules` using two trusted dependency trees. Results vary by inputs. Rebuild and restart after changes to policy or model.
+
+## Scope and shutdown
+
+This local hackathon prototype uses Docker isolation and strace. It runs explicit lifecycle hooks without installing dependencies. It cannot reproduce every npm environment. Production use requires stronger isolation, authentication and key management. Direct downloads, preexisting caches and lockfiles can bypass a registry-only gate. See [security boundaries](docs/SECURITY.md).
+
+Stop with `docker compose down`. Preserve the named volumes to retain keys, queues and audit history.

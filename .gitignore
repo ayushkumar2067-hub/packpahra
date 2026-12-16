@@ -1,0 +1,11 @@
+.env
+keys/
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+models/*.tmp
+ml/dataset.*
+.DS_Store
+docs/.ffmpeg-linux
+docs/.frames/
