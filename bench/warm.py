@@ -1,6 +1,6 @@
 """Sequential in-network latency smoke test for a warm verdict."""
 
-import httpx, time, statistics
+import httpx, time
 
 with httpx.Client(timeout=60) as client:
 

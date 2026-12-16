@@ -1,7 +1,6 @@
 """Exercise archive boundaries, policy inputs, signature integrity and audit continuity."""
 
-import tarfile, io, json
-from hashlib import sha256
+import tarfile, io
 import pytest
 from app import audit, intel
 from app.static_scan import scan

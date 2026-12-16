@@ -1,6 +1,6 @@
 """Build CycloneDX from a local npm lockfile. Never send lockfile names upstream."""
 
-import base64, json, re, uuid
+import base64, uuid
 from datetime import datetime, timezone
 from urllib.parse import quote
 
@@ -8,14 +8,18 @@ from urllib.parse import quote
 def components(lock, lookup):
     seen = set()
     for path, item in lock.get("packages", {}).items():
-        if not path or item.get("link"):
+        if not isinstance(item, dict):
+            raise ValueError("Expected an object for each package")
+        if not path or item.get("link") is True:
             continue
-        name = item.get("name") or path.split("node_modules/")[-1]
+        name = item.get("name", path.split("node_modules/")[-1])
         version = item.get("version", "")
-        if not name or not version:
-            raise ValueError(f"Missing package name or version at {path}")
+        if not all(isinstance(s, str) and s.strip() for s in (name, version)):
+            raise ValueError("Missing or invalid package name or version")
         purl = f"pkg:npm/{quote(name, safe='/')}@{quote(version, safe='')}"
         sri = item.get("integrity", "")
+        if not isinstance(sri, str):
+            raise ValueError("Expected a string for package integrity")
         if (purl, sri) in seen:
             continue
         seen.add((purl, sri))
@@ -71,9 +75,11 @@ def components(lock, lookup):
 
 
 def build(lock, lookup):
-    if not isinstance(lock.get("packages"), dict) or lock.get(
-        "lockfileVersion"
-    ) not in (2, 3):
+    if (
+        not isinstance(lock, dict)
+        or not isinstance(lock.get("packages"), dict)
+        or lock.get("lockfileVersion") not in (2, 3)
+    ):
         raise ValueError("Expected npm package-lock v2 or v3")
     return dict(
         bomFormat="CycloneDX",
