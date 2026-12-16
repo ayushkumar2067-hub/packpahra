@@ -4,10 +4,19 @@
 
 **[Open the public dashboard](https://packpahra.opencormorant64.chatgpt.site/)** · No login, installation or Docker required.
 
-Choose any of the six verified examples to inspect an allow, quarantine or block from the full gateway. For a fresh check, enter `lodash@4.18.1`, `urllib3==1.26.4` or `minimist@1.2.5`. Use **Export SBOM** to download the session inventory. **Reset demo** clears your lookups.
+Under **Try a live example**, click any button to run a fresh registry and OSV check. No typing required.
+
+| Button | Release | What to look for |
+| --- | --- | --- |
+| 🟢 **Allow** | `lodash@4.18.1` | No blocking advisory in the metadata check |
+| 🟡 **Quarantine** | `urllib3==1.26.4` | High-severity advisory requiring review |
+| 🔴 **Block** | `minimist@1.2.5` | Critical advisory |
+
+The labels describe expected outcomes. Each click uses current data, so results can change. If the registry is unreachable, the dashboard identifies the saved example. An incomplete OSV check cannot produce an allow.
+
+Select any of the six captured gateway results to inspect its evidence. **Export SBOM** downloads the session inventory. **Reset demo** clears live lookups and restores the six examples.
 
 Only check public packages. Your browser sends the name and version to npm or PyPI and OSV. Live results screen registry metadata and advisories, and hold unknown severities for review. They are unsigned and may differ from the captured examples. Use the [full judge workflow](#one-command-for-judges) for archive inspection, npm model scoring, sandbox tests, signing and install enforcement.
-
 
 **A self-hosted security gate for npm archives and supported PyPI wheels requested by developers, CI and AI agents.**
 

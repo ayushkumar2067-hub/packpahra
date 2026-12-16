@@ -31,12 +31,12 @@ async function lookup({ecosystem, name, version}) {
     osv_status='checked';
   }catch{ /* Incomplete checks never produce allow. */ }
   const critical=advisories.find(a=>a.malicious||a.severity==='CRITICAL');
-  const review=advisories.find(a=>!['MODERATE','MEDIUM','LOW'].includes(a.severity));
+  const review=advisories.find(a=>a.severity==='HIGH')||advisories.find(a=>!['MODERATE','MEDIUM','LOW'].includes(a.severity));
   const retired=py?info.yanked:info.deprecated;
   const action=critical?'block':review||retired||osv_status!=='checked'?'quarantine':'allow';
   const explanation=critical?'Critical or malicious advisory '+critical.id:
     osv_status!=='checked'?'OSV could not complete the check. Retry before relying on this release.':
-    review?'Review advisory '+review.id+' ('+review.severity+'). This public check holds releases when severity is unknown.':retired?'Publisher withdrew or deprecated this release':
+    review?'Review advisory '+review.id+' ('+review.severity+')'+(review.severity==='HIGH'?'. High severity requires review.':'. Severity is unclassified, so review is required.'):retired?'Publisher withdrew or deprecated this release':
     'No blocking advisory found in this metadata check. Verify the archive with the full gateway before installing.';
   return Response.json({ecosystem,name,version,action,explanation,advisories,osv_status,
     live:true,created_at:new Date().toISOString(),verdict_id:crypto.randomUUID(),risk_score:null},

@@ -3,8 +3,10 @@ async function api(path,body){
   if(path.startsWith('verdicts?')) return [...historyRows];
   if(path==='audit/root') return {};
   if(path==='verify') return examples.find(v=>v.verdict_id===body.verdict_id).proof;
+  const unavailable=()=>Object.assign(new Error('Registry unavailable. Try again or inspect a saved example below.'),{registryUnavailable:true});
   let r;
-  try { r=await lookup(body); } catch { throw Error('Registry unavailable. Try again or inspect a saved example below.'); }
+  try { r=await lookup(body); } catch { throw unavailable(); }
+  if(r.status>=500) throw unavailable();
   if(!r.ok) throw Error(r.status===404?'Release not found. Check the public name and exact version.':
     r.status===422?'Use the exact published version, for example idna==3.10.':'Registry unavailable. Try again or inspect a saved example below.');
   const v=await r.json();
@@ -31,3 +33,47 @@ el('export').onclick=e=>{
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
+
+// A shortcut runs the exact same check as manual input.
+const shortcuts = [
+  ['allow','lodash@4.18.1'],
+  ['quarantine','urllib3==1.26.4'],
+  ['block','minimist@1.2.5']
+];
+for (const [action,spec] of shortcuts) {
+  const button=add(el('examples'),'button','',action);
+  button.type='button';
+  button.dataset.spec=spec;
+  button.setAttribute('aria-label',labels[action]+' example, check '+spec);
+  icon(button,action);
+  add(button,'strong',labels[action]);
+  add(button,'small',spec);
+  button.onclick=()=>{
+    if(el('submit').disabled) return;
+    el('spec').value=spec;
+    el('check').requestSubmit();
+  };
+}
+
+function busy(checking) {
+  el('refresh').disabled=checking;
+  for (const button of el('examples').children) button.disabled=checking;
+}
+
+function report(v, prefix) {
+  const spec=releaseName(v);
+  message(prefix+' · '+spec+' · '+labels[v.action]+' · '+v.explanation);
+  el('feedback').dataset.action=v.action;
+}
+
+async function lookupFailure(spec,error,input) {
+  const saved=examples.find(v=>releaseName(v)===spec);
+  if(saved && error.registryUnavailable){
+    clearInputs();
+    report(saved,'Registry unavailable. Showing saved example');
+    await load(saved,true);
+  } else {
+    message(error.message,true);
+    input.focus();
+  }
+}
