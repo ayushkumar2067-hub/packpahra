@@ -11,13 +11,22 @@ def post(path, body):
         json=body,
         timeout=60,
     )
-    r.raise_for_status()
+    if r.is_error:
+        typer.echo(
+            f"PackPahra request failed (HTTP {r.status_code}). Check the name, exact version and service availability.",
+            err=True,
+        )
+        raise typer.Exit(1)
     return r.json()
 
 
 @app.command()
 def check(ecosystem: str, package: str):
-    name, version = package.rsplit("@", 1)
+    name, _, version = package.rpartition("@")
+    if not name or not version or (name.startswith("@") and "/" not in name):
+        raise typer.BadParameter(
+            "Use a package with an exact version, e.g. lodash@4.18.1"
+        )
     v = post(
         "verdicts", dict(ecosystem=ecosystem, name=name, version=version, client="cli")
     )

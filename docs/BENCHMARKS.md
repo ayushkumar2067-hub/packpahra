@@ -24,6 +24,10 @@ docker compose exec -T verdict python - < bench/cold.py
 
 50 virtual users requested the same warm lodash version for 30 seconds. All 165,088 cached-allow checks passed. k6 recorded 5,499.30 requests/s, median 8.51 ms, p95 12.25 ms and p99 22.18 ms. This meets the 50 ms target for repeated requests to one release. The API now reuses the signed response for one second and serializes identical misses. The result does not measure a diverse workload, Redis-only latency or npm install time.
 
-## Submission build
+## Earlier submission build
 
 With the queue, sandbox and revised model installed, the same 50-user, 30-second warm API workload passed 161,278 of 161,278 checks. k6 measured 5,373.39 requests/s, p50 8.61 ms, p95 13.28 ms and p99 22.96 ms with no HTTP failures. A repeated allowed release does not invoke the sandbox. Cold measurements above are from the earlier build.
+
+## After the advisory policy review
+
+With 50 virtual users checking a cached `lodash@4.18.1` verdict for 30 seconds, all 162,478 checks passed with zero HTTP failures. k6 measured 5,410.56 requests/s, p50 8.59 ms, p95 12.78 ms and p99 23.45 ms. This measures one warm API path. Cold scans and sandbox jobs run separately.

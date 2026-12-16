@@ -86,7 +86,9 @@ def test_intel(monkeypatch):
         "fetch",
         lambda url: b'{"versions":{"1.0.0":{"maintainers":[{"name":"a"}]}}}',
     )
-    monkeypatch.setattr(intel, "osv", lambda n, v: (True, "checked"))
+    monkeypatch.setattr(
+        intel, "osv", lambda n, v: ([dict(id="MAL-fixture", malicious=True)], "checked")
+    )
     f = intel.analyze("x", "1.0.0", archive())
     assert f["maintainers"] == 1 and f["osv_malicious"] and f["age_days"] is None
 

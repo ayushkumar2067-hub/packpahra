@@ -9,3 +9,5 @@ The video presents recorded local results as a visual replay. The evidence file 
 Dependencies appear in verdict/requirements.txt, the service Dockerfiles and the Compose files. The Go gateway uses the standard library.
 
 The dashboard redesign drew on Hallmark, Taste Skill, Vercel’s Web Interface Guidelines and VoltAgent’s design reference collection. Codex implemented the layout and controls in local HTML, CSS and JavaScript and tested the rendered dashboard at desktop, tablet and phone widths. The running application does not need these design tools or a third-party design API.
+
+Codex also assisted with a follow-up code review and regression checks using the tagged manifests of eight GitHub projects, their npm releases and published OSV advisory metadata. The review is documented in docs/REVIEW.md.

@@ -6,6 +6,20 @@ An install hook can run before anyone has read the source. PackPahra checks the 
 
 [96-second walkthrough](docs/PackPahra.mp4) · [Architecture](docs/ARCHITECTURE.md) · [Test evidence](docs/evidence.json) · [Sample SBOM](docs/example.cdx.json) · [AI disclosure](docs/AI_USAGE.md)
 
+## Three live dashboard results
+
+We checked **11 npm releases from eight GitHub projects**. The gateway served eight, held two for review and blocked one. Each dashboard screenshot shows the signed audit entry. Select an image to read it at full size.
+
+| Passed · Allow | Flagged · Quarantine | Blocked · Block |
+|---|---|---|
+| [![Allowed lodash 4.18.1, audit entry 106](docs/passed.jpg)](docs/passed.jpg) | [![Quarantined lodash 4.17.21, audit entry 126](docs/flagged.jpg)](docs/flagged.jpg) | [![Blocked minimist 1.2.5, audit entry 123](docs/blocked.jpg)](docs/blocked.jpg) |
+| **`lodash@4.18.1`** | **`lodash@4.17.21`** | **`minimist@1.2.5`** |
+| HTTP 200 · The download matched the signed SHA-256. | HTTP 403 · A high severity advisory held the release for review. | HTTP 403 · A critical advisory triggered a denial. |
+
+Both signatures and the audit chain verified for all 11 decisions. These results apply to the exact releases tested. An allow means no policy rule stopped that download.
+
+[All 11 results and reproduction steps](docs/REVIEW.md#eight-public-projects-eleven-releases) · [Machine-readable evidence](docs/repository-checks.json)
+
 ## Team and AI disclosure
 
 Adwitya Xavier Majhi, Ayush Kumar and Sashanth S R developed the original PackPahra concept, selected the problem and designed the approach presented in the project brief. Our design brings install-time enforcement, agent checks, release comparisons and independently checkable signatures into one workflow.
@@ -30,7 +44,7 @@ Open the [dashboard](http://localhost:8000/dashboard) and enter an exact release
 
 | Release | Expected result | Evidence |
 | --- | --- | --- |
-| lodash@4.17.21 | Allow twice | The second check reuses a verdict ID |
+| lodash@4.18.1 | Allow twice | The second check reuses a verdict ID |
 | pp-demo-tokengrab@1.0.0 | Block | Inert hook, credential and network indicators |
 | pp-demo-mailer@1.0.15 → 1.0.16 | Allow → quarantine | Added recipient at sink.invalid |
 | react-form-guard-pro@0.0.1 | Block | Recent release on the simulated name list |
@@ -57,7 +71,7 @@ flowchart LR
 Use the [API explorer](http://localhost:8000/docs) to inspect requests. The gateway on port 8081 refuses blocked, quarantined and unavailable decisions. It checks the actual archive against the signed SHA-256 before serving it. The dashboard exports a CycloneDX inventory of recent reviewed releases. For a specific application, use the lockfile CLI instead.
 
 ```sh
-./packpahra check npm lodash@4.17.21
+./packpahra check npm lodash@4.18.1
 ./packpahra verify YOUR_VERDICT_UUID
 ./packpahra sbom package-lock.json -o sbom.cdx.json
 npm view lodash version --registry http://localhost:8081
@@ -92,7 +106,7 @@ docker compose exec -T verdict python - < demo/evidence.py
 docker compose -f docker-compose.yml -f tools.yml run --rm k6 run --quiet /bench/verdict_load.js
 ```
 
-The local run passed 11 Python, 3 Go and 14 Rego tests. With 50 concurrent users repeatedly checking one warm release, API p95 was 13.28 ms. An earlier cold test of 20 releases measured 1.55 s p95. See [benchmarks](docs/BENCHMARKS.md) and [model evaluation](docs/EVALUATION.md).
+All 56 local tests passed across Python (33), Go (5) and Rego (18). With 50 concurrent users repeatedly checking one warm release, API p95 was 12.78 ms. An earlier cold test of 20 releases measured 1.55 s p95. See [review and fixes](docs/REVIEW.md), [benchmarks](docs/BENCHMARKS.md) and [model evaluation](docs/EVALUATION.md).
 
 The bootstrap model uses 228 assumed-benign installed npm dependencies, 120 simulated clean hooks for training and 400 synthetic risk patterns. Held-out metrics describe this sample only. Rebuild with `bash ml/rebuild.sh /absolute/path/to/node_modules /another/node_modules` using two trusted dependency trees. Results vary by inputs. Rebuild and restart after changes to policy or model.
 

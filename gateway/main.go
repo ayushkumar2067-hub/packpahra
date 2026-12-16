@@ -16,7 +16,7 @@ import (
 )
 
 var nameRE = regexp.MustCompile(`^(@[a-z0-9._-]+/)?[a-z0-9_][a-z0-9._-]*$`)
-var versionRE = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+([-+][a-zA-Z0-9.+-]+)?$`)
+var versionRE = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-([0-9A-Za-z-]*[a-zA-Z-][0-9A-Za-z-]*|0|[1-9][0-9]*)(\.([0-9A-Za-z-]*[a-zA-Z-][0-9A-Za-z-]*|0|[1-9][0-9]*))*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$`)
 var client = &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
 func parse(path string) (string, string, bool) {
@@ -90,12 +90,15 @@ func proxy(up, api, public string) http.HandlerFunc {
 		}
 		defer res.Body.Close()
 		var verdict struct {
-			Action  string
-			Reasons []string
-			ID      string `json:"verdict_id"`
-			Hash    string `json:"tarball_sha256"`
+			Name      string
+			Version   string
+			Ecosystem string
+			Action    string
+			Reasons   []string
+			ID        string `json:"verdict_id"`
+			Hash      string `json:"tarball_sha256"`
 		}
-		if res.StatusCode != 200 || json.NewDecoder(res.Body).Decode(&verdict) != nil || verdict.ID == "" {
+		if res.StatusCode != 200 || json.NewDecoder(res.Body).Decode(&verdict) != nil || verdict.ID == "" || verdict.Name != n || verdict.Version != v || verdict.Ecosystem != "npm" {
 			fail()
 			return
 		}

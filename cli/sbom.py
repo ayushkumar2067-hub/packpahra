@@ -30,13 +30,18 @@ def components(lock, lookup):
         if name.startswith("@"):
             comp["group"] = name.split("/")[0]
         hashes = {}
+        ambiguous = False
         for token in sri.split():
             algo, _, encoded = token.partition("-")
             if algo in ("sha512", "sha256"):
                 raw = base64.b64decode(encoded, validate=True)
                 if len(raw) * 8 != int(algo[3:]):
                     raise ValueError("Invalid integrity length")
+                if algo in hashes and hashes[algo] != raw.hex():
+                    ambiguous = True
                 hashes[algo] = raw.hex()
+        if ambiguous:
+            hashes.clear()
         if hashes:
             comp["hashes"] = [
                 {"alg": "SHA-" + k[3:], "content": v} for k, v in hashes.items()
@@ -44,7 +49,9 @@ def components(lock, lookup):
         verdict = lookup(name, version)
         props = {"status": "unassessed"}
         if verdict:
-            if not hashes:
+            if ambiguous:
+                props["status"] = "ambiguous-integrity"
+            elif not hashes:
                 props["status"] = "missing-integrity"
             elif any(verdict.get("tarball_" + k) != v for k, v in hashes.items()):
                 props["status"] = "integrity-mismatch"

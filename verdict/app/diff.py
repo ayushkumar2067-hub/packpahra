@@ -1,5 +1,7 @@
 """Compare indicators to the immediately preceding published release."""
 
+from difflib import SequenceMatcher
+
 
 def diff(now, old):
     old = old or now
@@ -11,6 +13,11 @@ def diff(now, old):
         k for k, v in now["scripts"].items() if old["scripts"].get(k) != v
     ]
     changes["lines_added_in_scripts"] = sum(
-        len(now["scripts"][k].splitlines()) for k in changes["new_install_scripts"]
+        end - start
+        for k in changes["new_install_scripts"]
+        for op, _, _, start, end in SequenceMatcher(
+            None, old["scripts"].get(k, "").splitlines(), now["scripts"][k].splitlines()
+        ).get_opcodes()
+        if op in ("insert", "replace")
     )
     return changes

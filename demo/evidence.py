@@ -4,7 +4,7 @@ c=httpx.Client(base_url="http://127.0.0.1:8000/v1/",timeout=30)
 rows=c.get("verdicts?limit=200").json()
 proofs=[]
 for name,v,status in [
- ("lodash","4.17.21","allow"),("pp-demo-tokengrab","1.0.0","block"),
+ ("lodash","4.18.1","allow"),("pp-demo-tokengrab","1.0.0","block"),
  ("pp-demo-mailer","1.0.15","allow"),("pp-demo-mailer","1.0.16","quarantine"),
  ("react-form-guard-pro","0.0.1","block"),("pp-demo-trace","1.0.0","allow"),
  ("pp-demo-failure","1.0.0","quarantine")]:

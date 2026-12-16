@@ -27,8 +27,9 @@ async function api(path,body) {
   const response=await fetch('/v1/'+path,body ? {
     method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
   } : {});
+  if(response.status===404) throw new Error('Release or comparison archive not found.');
   if(!response.ok) throw new Error(response.status===422 ?
-    'Enter an exact release, such as lodash@4.17.21.' :
+    'Enter an exact release, such as lodash@4.18.1.' :
     'Couldn’t retrieve this release. Check the name, version and registry connection.');
   return response.json();
 }
@@ -158,6 +159,12 @@ function inspect(v,tr,focus) {
   const proof=add(panel,'div','Checking signatures…','evidence');
   proof.setAttribute('role','status');
   verify(v,proof,token);
+  if(v.advisories?.length) {
+    add(panel,'h3','OSV advisories');
+    for(const a of v.advisories) {
+      add(add(panel,'div',a.id,'row'),'strong',a.severity);
+    }
+  }
   const trace=v.sandbox;
   add(panel,'h3','Sandbox');
   const state=add(panel,'div','Hook trace','row');
@@ -230,9 +237,10 @@ el('check').onsubmit=async e=>{
   input.removeAttribute('aria-invalid');
   if(at<1 || at===spec.length-1) {
     input.setAttribute('aria-invalid','true');
-    message('Enter a package and exact version, such as lodash@4.17.21.',true);
+    message('Enter a package and exact version, such as lodash@4.18.1.',true);
     input.focus();return;
   }
+  input.readOnly=true;
   el('submit').disabled=true;
   el('submit').textContent='Checking…';
   message('Checking '+spec+'…');
@@ -243,6 +251,7 @@ el('check').onsubmit=async e=>{
     await load(v,true);
   } catch(err) { message(err.message,true);input.focus(); }
   finally {
+    input.readOnly=false;
     el('submit').disabled=false;
     el('submit').textContent='Check package';
     icon(el('submit'),'arrow');

@@ -14,3 +14,7 @@ test_trace_block if { action == "block" with input as {"sb_secret_reads":true,"s
 test_trace_error if { action == "quarantine" with input as {"sb_failed":true} }
 test_trace_network if { action == "quarantine" with input as {"sb_connect_attempts":true} }
 test_trace_secret if { action == "quarantine" with input as {"sb_secret_reads":true} }
+test_critical if { action == "block" with input as {"advisories":[{"id":"a","severity":"CRITICAL"}]} }
+test_advisory_high if { action == "quarantine" with input as {"advisories":[{"id":"a","severity":"HIGH"}]} }
+test_osv_down if { action == "quarantine" with input as {"osv_status":"osv_unavailable"} }
+test_native if { action == "quarantine" with input as {"implicit_native_build":true} }

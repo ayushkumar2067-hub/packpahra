@@ -32,3 +32,14 @@ deny contains "sandbox observed a secret path and a network attempt" if {
 hold contains "sandbox observed a secret path" if input.sb_secret_reads
 hold contains "sandbox observed a network attempt" if input.sb_connect_attempts
 hold contains "sandbox could not complete the trace" if input.sb_failed
+
+deny contains sprintf("critical OSV advisory %s", [a.id]) if {
+ some a in input.advisories
+ a.severity == "CRITICAL"
+}
+hold contains sprintf("high severity OSV advisory %s", [a.id]) if {
+ some a in input.advisories
+ a.severity == "HIGH"
+}
+hold contains "OSV check unavailable" if input.osv_status == "osv_unavailable"
+hold contains "implicit native build requires manual review" if input.implicit_native_build

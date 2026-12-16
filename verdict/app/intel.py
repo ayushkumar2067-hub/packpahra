@@ -13,7 +13,7 @@ hallucinated = Path("/data/hallucinated_names.txt").read_text().splitlines()
 ages = json.loads(Path("/data/fixture_ages.json").read_text())
 registry = os.environ["UPSTREAM_REGISTRY"].rstrip("/")
 client = httpx.Client(timeout=12, trust_env=False)
-VERSION = r"^[0-9]+\.[0-9]+\.[0-9]+([-+][a-zA-Z0-9.+-]+)?$"
+VERSION = r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-([0-9A-Za-z-]*[a-zA-Z-][0-9A-Za-z-]*|0|[1-9][0-9]*)(\.([0-9A-Za-z-]*[a-zA-Z-][0-9A-Za-z-]*|0|[1-9][0-9]*))*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$"
 
 
 def fetch(url):
@@ -34,24 +34,40 @@ def tarball(n, v):
 
 
 def osv(n, v):
-    if (
-        os.getenv("OSV_ENABLED") != "true"
-        or n.startswith("pp-demo-")
-        or n in hallucinated
-    ):
-        return False, "skipped"
+    """Preserve advisory IDs, including MAL aliases. Never treat broken data as clean."""
+    if os.getenv("OSV_ENABLED", "true").lower() != "true":
+        return [], "disabled"
     try:
         res = client.post(
             "https://api.osv.dev/v1/query",
             json={"package": {"name": n, "ecosystem": "npm"}, "version": v},
-            timeout=3,
+            timeout=5,
         )
         res.raise_for_status()
-        return any(
-            x["id"].startswith("MAL-") for x in res.json().get("vulns", [])
-        ), "checked"
-    except (httpx.HTTPError, ValueError, KeyError):
-        return False, "osv_unavailable"
+        payload = res.json()
+        if (
+            not isinstance(payload, dict)
+            or not isinstance(payload.get("vulns", []), list)
+            or payload.get("next_page_token")
+            or payload.get("error")
+        ):
+            raise ValueError("Incomplete OSV response")
+        advisories = []
+        for item in payload.get("vulns", []):
+            if item.get("withdrawn"):
+                continue
+            ident = item["id"]
+            aliases = item.get("aliases", [])
+            if not isinstance(ident, str) or not ident or not isinstance(aliases, list):
+                raise ValueError("Invalid advisory")
+            severity = (
+                item.get("database_specific", {}).get("severity", "UNKNOWN").upper()
+            )
+            malicious = any(x.startswith("MAL-") for x in [ident, *aliases])
+            advisories.append(dict(id=ident, severity=severity, malicious=malicious))
+        return advisories, "checked"
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
+        return [], "osv_unavailable"
 
 
 def analyze(n, v, blob):
@@ -73,7 +89,9 @@ def analyze(n, v, blob):
 
     now = scan(blob, n, v)
     old = scan(tarball(n, prev), n, prev) if prev else None
-    malicious, status = osv(n, v)
+    advisories, status = (
+        ([], "fixture") if hashlib.sha256(blob).hexdigest() in ages else osv(n, v)
+    )
     distance = min(Levenshtein.distance(n, s) for s in popular)
     return dict(
         **now,
@@ -86,6 +104,7 @@ def analyze(n, v, blob):
         distance=distance,
         typosquat=0 < distance <= 2,
         hallucinated_name=n in hallucinated,
-        osv_malicious=malicious,
+        osv_malicious=any(item["malicious"] for item in advisories),
+        advisories=advisories,
         osv_status=status,
     )

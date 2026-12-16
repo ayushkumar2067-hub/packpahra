@@ -1,14 +1,14 @@
 {
   "verdicts": [
     {
-      "package": "lodash@4.17.21",
+      "package": "lodash@4.18.1",
       "action": "allow",
       "score": 0.0024,
       "reasons": [],
       "sandbox": {
         "status": "not_needed"
       },
-      "id": "076ca66d-6780-462a-ae49-a2556e2ce4e0",
+      "id": "bb6bed3f-3e46-44f0-bae5-e3f15cb3d61c",
       "proof": {
         "ed25519": true,
         "ml_dsa_65": true,
@@ -28,7 +28,7 @@
       "sandbox": {
         "status": "not_needed"
       },
-      "id": "e21c29c6-d835-436a-8d7d-510613245e29",
+      "id": "3f4019a1-9b32-459b-95bb-17ad53e4713a",
       "proof": {
         "ed25519": true,
         "ml_dsa_65": true,
@@ -44,7 +44,7 @@
       "sandbox": {
         "status": "not_needed"
       },
-      "id": "245c4969-6322-47d9-a9ef-bd0e0e171502",
+      "id": "64991c99-bc80-499a-9639-48fca95b5a18",
       "proof": {
         "ed25519": true,
         "ml_dsa_65": true,
@@ -62,7 +62,7 @@
       "sandbox": {
         "status": "not_needed"
       },
-      "id": "b1da1b1a-5530-4d0c-a347-266681a29825",
+      "id": "d2565d72-cf9a-42f8-812b-fc07ff9b1511",
       "proof": {
         "ed25519": true,
         "ml_dsa_65": true,
@@ -81,7 +81,7 @@
       "sandbox": {
         "status": "not_needed"
       },
-      "id": "3a97a933-4853-493e-836f-f57f25711186",
+      "id": "b1639cd6-8c3d-459c-9b7f-c431acbb86fe",
       "proof": {
         "ed25519": true,
         "ml_dsa_65": true,
@@ -100,7 +100,7 @@
         "sb_secret_reads": false,
         "sb_connect_attempts": false
       },
-      "id": "7bd2dc29-1fc2-4d60-b3f3-ed8259901714",
+      "id": "64c0fb82-fdf3-4a25-bdba-39275a8b9b89",
       "proof": {
         "ed25519": true,
         "ml_dsa_65": true,
@@ -121,7 +121,7 @@
         "sb_secret_reads": false,
         "sb_connect_attempts": false
       },
-      "id": "a1c3bb3c-e4ba-4a01-81eb-713dbf5b256a",
+      "id": "38c334dc-a35c-4336-943c-995041b1e8d3",
       "proof": {
         "ed25519": true,
         "ml_dsa_65": true,
@@ -137,7 +137,7 @@
     "broken_index": null
   },
   "audit": {
-    "count": 88,
-    "root": "e145af05e9d01a6c9222a3b53e1f2f177ef9250cfd36e9abdedb1c9f4742ad34"
+    "count": 115,
+    "root": "0640cb5173f79824d58a400a89dcf1172bc6134a3c4e35115b84a36d0ceb0d27"
   }
 }

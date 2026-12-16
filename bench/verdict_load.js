@@ -2,7 +2,7 @@ import http from 'k6/http'
 import {check} from 'k6'
 export const options={vus:50,duration:'30s',summaryTrendStats:['med','p(95)','p(99)'],thresholds:{checks:['rate==1']}}
 function ask(){
- return http.post('http://verdict:8000/v1/verdicts',JSON.stringify({name:'lodash',version:'4.17.21'}),{headers:{'Content-Type':'application/json'}})
+ return http.post('http://verdict:8000/v1/verdicts',JSON.stringify({name:'lodash',version:'4.18.1'}),{headers:{'Content-Type':'application/json'}})
 }
 export function setup(){if(ask().status!==200)throw Error('warmup failed')}
 export default function(){

@@ -12,7 +12,7 @@ async function post(path,body){
 }
 let previous
 for (const [name,version,expected] of [
- ['lodash','4.17.21','allow'],['lodash','4.17.21','allow'],
+ ['lodash','4.18.1','allow'],['lodash','4.18.1','allow'],
  ['pp-demo-tokengrab','1.0.0','block'],['pp-demo-mailer','1.0.15','allow'],
  ['pp-demo-mailer','1.0.16','quarantine'],['react-form-guard-pro','0.0.1','block']
 ]){

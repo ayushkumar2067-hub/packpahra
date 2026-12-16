@@ -22,6 +22,7 @@ def scan(blob, name, version):
             path = PurePosixPath(member.name)
             if (
                 i >= 10000
+                or path.parts[:1] != ("package",)
                 or path.is_absolute()
                 or ".." in path.parts
                 or "\\" in member.name
@@ -35,14 +36,21 @@ def scan(blob, name, version):
             if not member.isfile():
                 raise ValueError("non-regular member")
             files[path] = tar.extractfile(member).read()
-    meta = json.loads(files[PurePosixPath("package/package.json")])
-    if (meta["name"], meta["version"]) != (name, version):
+    manifest = files.get(PurePosixPath("package/package.json"))
+    if not manifest:
+        raise ValueError("missing package manifest")
+    meta = json.loads(manifest)
+    if not isinstance(meta, dict) or not isinstance(meta.get("scripts", {}), dict):
+        raise ValueError("invalid package manifest")
+    if (meta.get("name"), meta.get("version")) != (name, version):
         raise ValueError("identity mismatch")
     hooks = {
         k: v
         for k, v in meta.get("scripts", {}).items()
         if k in ("preinstall", "install", "postinstall")
     }
+    if any(not isinstance(value, str) for value in hooks.values()):
+        raise ValueError("invalid lifecycle command")
     js = [
         b
         for path, b in files.items()
@@ -65,6 +73,9 @@ def scan(blob, name, version):
                 )
             )
         ),
+        implicit_native_build=PurePosixPath("package/binding.gyp") in files
+        and not any(k in hooks for k in ("install", "preinstall"))
+        and meta.get("gypfile") is not False,
         scripts=hooks,
         has_install_script=bool(hooks),
         install_script_network=bool(hooks and network),

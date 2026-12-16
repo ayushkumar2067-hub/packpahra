@@ -6,13 +6,13 @@ from hashlib import sha256, sha512
 from pathlib import Path
 from typing import Literal
 from uuid import UUID, uuid4
-import json, asyncio
+import json, asyncio, os, tarfile, zlib
 from . import queue
 import threading
 import time
 import psycopg, redis, httpx
 from fastapi import FastAPI, HTTPException, Query, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from . import audit, intel
@@ -39,6 +39,56 @@ async def lifespan(app):
 
 app = FastAPI(title="PackPahra", lifespan=lifespan)
 app.mount("/ui", StaticFiles(directory="app/ui"), name="ui")
+
+
+@app.exception_handler(httpx.HTTPError)
+def upstream_failure(request, exc):
+    if (
+        isinstance(exc, httpx.HTTPStatusError)
+        and exc.response.status_code == 404
+        and exc.request.url.host == httpx.URL(intel.registry).host
+    ):
+        return JSONResponse(
+            {"detail": "Release or comparison archive not found"}, status_code=404
+        )
+    return JSONResponse(
+        {"detail": "Required upstream service unavailable"}, status_code=502
+    )
+
+
+def download_release(n, v):
+    try:
+        return intel.tarball(n, v)
+    except ValueError as exc:
+        raise HTTPException(422, "Invalid or oversized archive") from exc
+
+
+def analyze_release(n, v, blob):
+    try:
+        return intel.analyze(n, v, blob)
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        AttributeError,
+        EOFError,
+        tarfile.TarError,
+        zlib.error,
+        OSError,
+    ) as exc:
+        raise HTTPException(422, "Invalid registry metadata or archive") from exc
+
+
+def cache_key(n, v, digest):
+    settings = [
+        intel.registry,
+        os.getenv("OSV_ENABLED", "true").lower(),
+        intel.hallucinated,
+        intel.popular,
+        intel.ages,
+    ]
+    fingerprint = sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
+    return f"verdict:npm:{n}@{v}:{digest}:{policy}:{revision}:{fingerprint}"
 
 
 class Request(BaseModel):
@@ -101,7 +151,9 @@ def verify(body: dict):
 
 @app.post("/v1/features")
 def features(req: Request):
-    return intel.analyze(req.name, req.version, intel.tarball(req.name, req.version))
+    return analyze_release(
+        req.name, req.version, download_release(req.name, req.version)
+    )
 
 
 # One short-lived response per stripe bounds memory and coalesces bursts.
@@ -134,28 +186,38 @@ def judge(req: Request):
 
 def assess(req: Request, response: Response):
     n, v = req.name, req.version
-    blob = intel.tarball(n, v)
+    blob = download_release(n, v)
     digest = sha256(blob).hexdigest()
-    key = f"verdict:npm:{n}@{v}:{digest}:{policy}:{revision}"
+    key = cache_key(n, v, digest)
     cached = cache.get(key)
     if cached:
-        doc = json.loads(cached)
+        try:
+            doc = json.loads(cached)
+        except (ValueError, TypeError):
+            doc = None
         if (
-            doc["name"],
-            doc["version"],
-            doc["tarball_sha256"],
-            doc["policy_version"],
-            doc["model_version"],
-        ) == (n, v, digest, policy, revision) and all(
-            app.state.signer.verify(doc).values()
+            isinstance(doc, dict)
+            and doc.get("action") in ("allow", "block")
+            and doc.get("verdict_id")
+            and (
+                doc.get("name"),
+                doc.get("version"),
+                doc.get("tarball_sha256"),
+                doc.get("policy_version"),
+                doc.get("model_version"),
+            )
+            == (n, v, digest, policy, revision)
+            and all(app.state.signer.verify(doc).values())
         ):
+            if doc != lookup(UUID(doc["verdict_id"])):
+                raise HTTPException(503, "Invalid audit reference")
             response.headers["X-Cache"] = "HIT"
             return doc
     response.headers["X-Cache"] = "MISS"
     active = queue.pending(key)
     if active:
         return lookup(active)
-    f = intel.analyze(n, v, blob)
+    f = analyze_release(n, v, blob)
     f.pop("scripts", None)
     f.pop("secret_reads", None)
     f["sha512"] = sha512(blob).hexdigest()
@@ -169,6 +231,11 @@ def finalize(parent, result):
     key, f = job
     previous = lookup(UUID(parent))
     n, v = previous["name"], previous["version"]
+    if key != cache_key(n, v, previous["tarball_sha256"]):
+        # The pending job used a previous configuration. Never approve it with stale inputs.
+        result = {"status": "configuration_changed"}
+        f.setdefault("advisories", [])
+        f.setdefault("implicit_native_build", False)
     with locks[hash((n, v)) % len(locks)]:
         if queue.context(parent):
             decide(n, v, previous["tarball_sha256"], key, f, parent, result)
@@ -181,6 +248,9 @@ def decide(n, v, digest, key, f, parent=None, result=None):
         for k in (
             "age_days",
             "osv_malicious",
+            "osv_status",
+            "advisories",
+            "implicit_native_build",
             "hallucinated_name",
             "install_script_network",
             "install_script_reads_secrets",
@@ -188,12 +258,21 @@ def decide(n, v, digest, key, f, parent=None, result=None):
             "new_email_addresses",
         )
     }
-    needs_trace = not parent and (f["has_install_script"] or 0.5 <= risk <= 0.8)
+    needs_trace = not parent and f["has_install_script"]
     if parent:
+        if result.get("status") == "completed" and not (
+            result.get("sb_exec_shell") is True
+            and all(
+                type(result.get(k)) is bool
+                for k in ("sb_secret_reads", "sb_connect_attempts")
+            )
+        ):
+            result = {"status": "trace_failed"}
         inputs.update(
             sb_secret_reads=result.get("sb_secret_reads", False),
             sb_connect_attempts=result.get("sb_connect_attempts", False),
-            sb_failed=result.get("status") != "completed" or result.get("sb_exec_shell") is not True,
+            sb_failed=result.get("status") != "completed"
+            or result.get("sb_exec_shell") is not True,
         )
     trace = result or {"status": "not_needed"}
     res = intel.client.post(
@@ -213,8 +292,7 @@ def decide(n, v, digest, key, f, parent=None, result=None):
     explanation = (
         ". ".join(reasons) or "No block or quarantine rule matched this release."
     )
-    if f["osv_status"] == "osv_unavailable":
-        reasons.append("osv_unavailable")
+
     verdict = dict(
         verdict_id=str(uuid4()),
         ecosystem="npm",
@@ -234,6 +312,8 @@ def decide(n, v, digest, key, f, parent=None, result=None):
         policy_version=policy,
         model_version=revision,
         osv_status=f["osv_status"],
+        advisories=f["advisories"],
+        implicit_native_build=f["implicit_native_build"],
         age_days=f["age_days"],
         simulated_age=digest in intel.ages,
         previous_version=f["previous_version"],

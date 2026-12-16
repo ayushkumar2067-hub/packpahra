@@ -7,7 +7,7 @@ with httpx.Client(timeout=60) as client:
     def ask():
         response = client.post(
             "http://localhost:8000/v1/verdicts",
-            json=dict(name="lodash", version="4.17.21"),
+            json=dict(name="lodash", version="4.18.1"),
         )
         response.raise_for_status()
         return response
