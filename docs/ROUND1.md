@@ -22,7 +22,7 @@ The Go proxy calls a Python FastAPI verdict service. [Thirteen numeric inputs](.
 
 | Round 1 target | Observed result | Scope |
 |---|---|---|
-| Cached p95 below 50 ms and more than 1,000 requests/s | 14.05 ms and 5,243.27 requests/s | One repeated warm API request, 50 virtual users for 30 seconds |
+| Cached p95 below 50 ms and more than 1,000 requests/s | [15.75 ms and 5,148.05 requests/s](validation.txt) | One repeated warm API request, 50 virtual users for 30 seconds |
 | Cold p95 below 3 seconds | 1.55 seconds | Earlier build, 20 cold decisions |
 | Intel below 300 ms and scan below 3 seconds | Separate timings unavailable | End-to-end measurements cannot establish either tier independently |
 | 60–120 second asynchronous sandbox | Both harmless fixture paths completed with expected verdicts | The runner has a 60-second timeout. Queue latency under load remains unmeasured. |

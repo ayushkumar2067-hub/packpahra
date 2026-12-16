@@ -19,7 +19,7 @@ An install hook can run before anyone has read the source. PackPahra checks the 
 
 The captioned walkthrough pairs a condensed terminal replay with dashboard captures from the same fresh clone. Match the six verdict IDs to the [npm report](docs/demo-run.json) and [PyPI report](docs/wheel-checks.json). The [terminal transcript](docs/demo-terminal.txt) includes the extra commands used to show the live name lookup, individual watchlist tests and sandbox probe. The registration is simulated. No package was published.
 
-[Architecture](docs/ARCHITECTURE.md) · [Security and privacy](docs/SECURITY.md) · [Test evidence](docs/evidence.json) · [Benchmarks](docs/BENCHMARKS.md) · [Sample SBOM](docs/example.cdx.json) · [AI and open-source disclosure](docs/AI_USAGE.md)
+[Architecture](docs/ARCHITECTURE.md) · [Security and privacy](docs/SECURITY.md) · [Validation log](docs/validation.txt) · [Signed fixture evidence](docs/evidence.json) · [Benchmarks](docs/BENCHMARKS.md) · [Sample SBOM](docs/example.cdx.json) · [AI and open-source disclosure](docs/AI_USAGE.md)
 
 ## One command for judges
 
@@ -40,7 +40,9 @@ This starts all nine services, checks three npm releases and three PyPI wheels, 
 
 Look for **PASS 6/6** and open the [dashboard](http://localhost:8000/dashboard). Select a release to inspect its signed verdict. The command writes `screenshot-checks.json` and `wheel-checks.json` and leaves the stack running. Stop with `docker compose down`.
 
-For a shorter npm-only check, use `bash judge.sh` and look for **PASS 3/3**. A mismatch or unavailable service returns a nonzero exit code. Advisories can change. Check the terminal output before relying on an earlier report.
+For a shorter npm-only check, use `bash judge.sh` and look for **PASS 3/3**. A mismatch or unavailable service returns a nonzero exit code. The judge client waits up to seven minutes for each wheel response while the service downloads and inspects it. Advisories can change. Check the terminal output before relying on an earlier report.
+
+If a wheel check times out, the server may still be downloading the file. Two active downloads occupy both inspection slots. Let them finish before retrying. On a dedicated local demo stack, `docker compose restart verdict` frees the slots by interrupting all in-flight verdict requests. Then rerun `bash judge.sh --extended`.
 
 ### Python wheel results
 
@@ -146,10 +148,11 @@ flowchart LR
   CLI --> API
   MCP --> API
   API --> Redis
-  API --> Scan --> XGBoost --> OPA
+  API -->|npm| Scan --> XGBoost --> OPA
+  API -->|PyPI| Wheel[Wheel inspection] --> OPA
   API --> JetStream --> Worker --> Sandbox
   Worker --> JetStream --> API
-  API --> Signer --> PostgreSQL
+  OPA --> Signer --> PostgreSQL
 ```
 
 Use the [API explorer](http://localhost:8000/docs) to inspect requests. The gateway on port 8081 refuses blocked, quarantined and unavailable decisions. It checks the actual archive against the signed SHA-256 before serving it. The dashboard exports a CycloneDX inventory of recent reviewed releases. For a specific application, use the lockfile CLI instead.
@@ -221,17 +224,22 @@ The stdio tools are `check_suggestion(ecosystem, name)`, `check_package(ecosyste
 
 ## Validation and performance
 
-Run these after completing the demo, including the sandbox step. The evidence script reads the decisions created by those checks.
+After either judge command, run the full test suites and warm API benchmark. The extended command already runs the ecosystem tests, so they count only once in the total.
 
 ```sh
 docker compose exec -T verdict python -m pytest -q
 docker compose -f docker-compose.yml -f tools.yml run --rm go go test -v ./...
 docker compose run --rm opa test /policy -v
-docker compose exec -T verdict python - < demo/evidence.py
 docker compose -f docker-compose.yml -f tools.yml run --rm k6 run --quiet /bench/verdict_load.js
 ```
 
-All 105 local tests passed across Python (78), Go (5) and Rego (22). With 50 concurrent users repeatedly checking one warm release, API p95 was 14.05 ms. An earlier cold test of 20 releases measured 1.55 s p95. See [review and fixes](docs/REVIEW.md), [benchmarks](docs/BENCHMARKS.md) and [model evaluation](docs/EVALUATION.md).
+To reproduce the [fixture evidence](docs/evidence.json), first complete the [optional extended demo](#optional-extended-demo), including the two offline hook traces. The six public releases in the judge command do not create these local fixture records.
+
+```sh
+docker compose exec -T verdict python - < demo/evidence.py
+```
+
+All [112 local tests](docs/validation.txt) passed across Python (85), Go (5) and Rego (22). With 50 concurrent users repeatedly checking one warm release, API p95 was 15.75 ms. An earlier cold test of 20 releases measured 1.55 s p95. See [review and fixes](docs/REVIEW.md), [benchmarks](docs/BENCHMARKS.md) and [model evaluation](docs/EVALUATION.md).
 
 The bootstrap model uses 228 assumed-benign installed npm dependencies, 120 simulated clean hooks for training and 400 synthetic risk patterns. Held-out metrics describe this sample only. Rebuild with `bash ml/rebuild.sh /absolute/path/to/node_modules /another/node_modules` using two trusted dependency trees. Results vary by inputs. Rebuild and restart after changes to policy or model.
 

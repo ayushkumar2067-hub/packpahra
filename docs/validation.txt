@@ -1,0 +1,134 @@
+PackPahra | 16 December 2026 | Docker Desktop on macOS (arm64)
+Selected output from the final local run. Build progress omitted.
+The judge ecosystem tests are a subset of the Python suite.
+The video shows a separate run.
+
+$ bash judge.sh --extended
+[3/3] Checking three live npm releases through the gateway
+lodash@4.18.1 allow 200 []
+lodash@4.17.21 quarantine 403 ['high severity OSV advisory GHSA-r5fr-rjxr-66jc']
+minimist@1.2.5 block 403 ['critical OSV advisory GHSA-xvch-5gv4-984h']
+PASS 3/3 — HTTP responses, signatures and audit chain verified.
+Report     screenshot-checks.json
+Checking three PyPI wheels, the suggestion lifecycle and hook isolation
+idna 3.10 allow 200
+urllib3 1.26.4 quarantine 403
+django 2.2.1 block 403
+........................................                                 [100%]
+=============================== warnings summary ===============================
+../usr/local/lib/python3.12/site-packages/starlette/testclient.py:51
+  /usr/local/lib/python3.12/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+40 passed, 1 warning in 0.41s
+ Container packpahra-sandbox-run-c3d4fd13a3da Creating
+ Container packpahra-sandbox-run-c3d4fd13a3da Created
+PASS unprivileged user, protected spool, noexec, resource limits, seccomp and denied sockets
+PASS 6/6 live releases plus the watchlist and sandbox checks
+Report     wheel-checks.json
+Dashboard  http://localhost:8000/dashboard
+Stop       docker compose down
+
+$ docker compose exec -T verdict python -m pytest -q
+........................................................................ [ 84%]
+.............                                                            [100%]
+=============================== warnings summary ===============================
+../usr/local/lib/python3.12/site-packages/typer/__init__.py:24
+  /usr/local/lib/python3.12/site-packages/typer/__init__.py:24: DeprecationWarning: 'click.utils.get_binary_stream' is deprecated and will be removed in Click 9.0.
+    from click.utils import get_binary_stream as get_binary_stream
+
+../usr/local/lib/python3.12/site-packages/typer/__init__.py:25
+  /usr/local/lib/python3.12/site-packages/typer/__init__.py:25: DeprecationWarning: 'click.utils.get_text_stream' is deprecated and will be removed in Click 9.0.
+    from click.utils import get_text_stream as get_text_stream
+
+../usr/local/lib/python3.12/site-packages/starlette/testclient.py:51
+  /usr/local/lib/python3.12/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+85 passed, 3 warnings in 0.45s
+
+$ docker compose -f docker-compose.yml -f tools.yml run --rm go go test -v ./...
+=== RUN   TestPaths
+--- PASS: TestPaths (0.00s)
+=== RUN   TestRewrite
+--- PASS: TestRewrite (0.00s)
+=== RUN   TestClosed
+2026/12/16 14:27:36 GET "/x/-/x-1.0.0.tgz" deny 0ms
+2026/12/16 14:27:36 GET "/x/-/x-1.0.0.tgz" deny 0ms
+--- PASS: TestClosed (0.00s)
+=== RUN   TestRejectMalformedVersions
+--- PASS: TestRejectMalformedVersions (0.00s)
+=== RUN   TestBindVerdictToRequest
+2026/12/16 14:27:36 GET "/x/-/x-1.0.0.tgz" allow 0ms
+2026/12/16 14:27:36 GET "/x/-/x-1.0.0.tgz" deny 0ms
+--- PASS: TestBindVerdictToRequest (0.00s)
+PASS
+ok  	packpahra/gateway	0.003s
+
+$ docker compose run --rm opa test /policy -v
+/policy/packpahra_test.rego:
+data.packpahra.test_clean: PASS (7.324458ms)
+data.packpahra.test_mal: PASS (394.417µs)
+data.packpahra.test_name: PASS (217.75µs)
+data.packpahra.test_hook: PASS (130.5µs)
+data.packpahra.test_high: PASS (1.680792ms)
+data.packpahra.test_mid: PASS (228.625µs)
+data.packpahra.test_new: PASS (151.333µs)
+data.packpahra.test_unknown: PASS (205.833µs)
+data.packpahra.test_diff: PASS (256.292µs)
+data.packpahra.test_pending: PASS (128.291µs)
+data.packpahra.test_trace_block: PASS (90.583µs)
+data.packpahra.test_trace_error: PASS (132.375µs)
+data.packpahra.test_trace_network: PASS (124.25µs)
+data.packpahra.test_trace_secret: PASS (130.708µs)
+data.packpahra.test_critical: PASS (241.709µs)
+data.packpahra.test_advisory_high: PASS (159.417µs)
+data.packpahra.test_osv_down: PASS (159.25µs)
+data.packpahra.test_native: PASS (130.541µs)
+data.packpahra.test_appeared: PASS (141.25µs)
+data.packpahra.test_older_appearance: PASS (514.458µs)
+data.packpahra.test_wheel_startup: PASS (841.042µs)
+data.packpahra.test_wheel_yanked: PASS (175.083µs)
+--------------------------------------------------------------------------------
+PASS: 22/22
+
+$ bash demo/run_demo.sh
+$ docker compose exec -T verdict python - < demo/sandbox_test.py
+lodash@4.18.1 ALLOW HIT  63511c8e-bb97-4512-bcc6-e9a6c436156f Ed25519 + ML-DSA-65 + chain OK
+lodash@4.18.1 ALLOW HIT  63511c8e-bb97-4512-bcc6-e9a6c436156f Ed25519 + ML-DSA-65 + chain OK
+pp-demo-tokengrab@1.0.0 BLOCK HIT install script reads secrets and contacts a network host • risk score 0.98 exceeds 0.80 • version published less than 7 days ago 5cdb4f01-135f-482b-82a7-d944af599c5f Ed25519 + ML-DSA-65 + chain OK
+pp-demo-mailer@1.0.15 ALLOW HIT  aaff61d9-902b-4673-9654-e0d03d316eb6 Ed25519 + ML-DSA-65 + chain OK
+pp-demo-mailer@1.0.16 QUARANTINE MISS new outbound host or email address since the previous version e268576e-58cb-49a7-80b1-f8ea514ed541 Ed25519 + ML-DSA-65 + chain OK
+react-form-guard-pro@0.0.1 BLOCK HIT AI-hallucinated package name published in the last 30 days • version published less than 7 days ago a0f365a6-281d-461f-b81e-efaa2bf296bd Ed25519 + ML-DSA-65 + chain OK
+{
+  count: 228,
+  root: '43c2a02446e3edb09c76a696fdc11d0e943e90e4a38cd04ee8c646a7c1c1e624'
+}
+pp-demo-trace quarantine {'status': 'pending'} 0.004255789332091808
+{'status': 'completed', 'sb_exec_shell': True, 'sb_secret_reads': False, 'sb_connect_attempts': False} allow
+pp-demo-failure quarantine {'status': 'pending'} 0.004255789332091808
+{'status': 'failed', 'sb_exec_shell': True, 'sb_secret_reads': False, 'sb_connect_attempts': False} quarantine
+
+$ docker compose -f docker-compose.yml -f tools.yml run --rm k6 run --quiet /bench/verdict_load.js
+
+     ✓ allow and cached
+
+   ✓ checks.........................: 100.00% 154668 out of 154668
+     data_received..................: 958 MB  32 MB/s
+     data_sent......................: 28 MB   916 kB/s
+     http_req_blocked...............: med=542ns   p(95)=1.33µs   p(99)=4.79µs
+     http_req_connecting............: med=0s      p(95)=0s       p(99)=0s
+     http_req_duration..............: med=8.84ms  p(95)=15.75ms  p(99)=25.42ms
+       { expected_response:true }...: med=8.84ms  p(95)=15.75ms  p(99)=25.42ms
+     http_req_failed................: 0.00%   0 out of 154669
+     http_req_receiving.............: med=10.08µs p(95)=125.81µs p(99)=421.74µs
+     http_req_sending...............: med=1.75µs  p(95)=5µs      p(99)=20.12µs
+     http_req_tls_handshaking.......: med=0s      p(95)=0s       p(99)=0s
+     http_req_waiting...............: med=8.81ms  p(95)=15.67ms  p(99)=25.38ms
+     http_reqs......................: 154669  5148.049399/s
+     iteration_duration.............: med=8.87ms  p(95)=15.8ms   p(99)=25.46ms
+     iterations.....................: 154668  5148.016114/s
+     vus............................: 50      min=50               max=50
+     vus_max........................: 50      min=50               max=50

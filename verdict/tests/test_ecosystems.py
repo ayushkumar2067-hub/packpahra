@@ -10,6 +10,50 @@ from pydantic import ValidationError
 from app import intel, main, pypi, watch
 
 
+@pytest.mark.parametrize("status", [502, 503, 504])
+def test_pypi_retry_once(monkeypatch, status):
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        if len(calls) == 1:
+            httpx.Response(status, request=httpx.Request("GET", url)).raise_for_status()
+        return b"ok"
+
+    monkeypatch.setattr(intel, "fetch", fetch)
+    monkeypatch.setattr(pypi.time, "sleep", lambda _: None)
+    url = "https://pypi.org/pypi/idna/json"
+    assert pypi.download(url) == b"ok" and calls == [url, url]
+
+
+@pytest.mark.parametrize("status", [403, 404, 429])
+def test_pypi_no_retry_on_client_error(monkeypatch, status):
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        httpx.Response(status, request=httpx.Request("GET", url)).raise_for_status()
+
+    monkeypatch.setattr(intel, "fetch", fetch)
+    with pytest.raises(httpx.HTTPStatusError):
+        pypi.download("https://pypi.org/pypi/idna/json")
+    assert len(calls) == 1
+
+
+def test_pypi_timeout_stays_closed(monkeypatch):
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        raise httpx.ReadTimeout("offline")
+
+    monkeypatch.setattr(intel, "fetch", fetch)
+    monkeypatch.setattr(pypi.time, "sleep", lambda _: None)
+    with pytest.raises(httpx.ReadTimeout):
+        pypi.download("https://pypi.org/pypi/idna/json")
+    assert len(calls) == 2
+
+
 def wheel(extra=None, identity="demo"):
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w") as z:

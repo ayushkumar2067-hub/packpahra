@@ -34,7 +34,12 @@ with httpx.Client(base_url="http://127.0.0.1:8000", timeout=90, trust_env=False)
             url for url in links.urls if url.startswith(f"/wheels/{name}/{version}/")
         )
         path, digest = urldefrag(url)
-        response = c.get(path)
+        # A large wheel may still be streaming upstream while the gate checks it.
+        response = c.get(path, timeout=420)
+        if "X-PackPahra-Verdict" not in response.headers:
+            raise SystemExit(
+                f"No signed decision for {name} {version} (HTTP {response.status_code}). Check the verdict service and registry connectivity."
+            )
         vid = response.headers["X-PackPahra-Verdict"]
         doc = c.get("/v1/verdicts/" + vid).raise_for_status().json()
         assert (doc["ecosystem"], doc["name"], doc["version"], doc["filename"]) == (

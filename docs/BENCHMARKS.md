@@ -35,3 +35,9 @@ With 50 virtual users checking a cached `lodash@4.18.1` verdict for 30 seconds, 
 ## After adding PyPI and the suggestion monitor
 
 With 50 virtual users for 30 seconds, 157,331 of 157,331 cached npm checks passed. Including the setup request, k6 measured 157,332 HTTP requests, zero failures, 5,243.27 requests/s, median 8.82 ms, p95 14.05 ms and p99 23.98 ms. This is the same repeated npm release workload. The Python wheel path performs fresh registry requests and is outside this latency measurement.
+
+## Final Round 2 check
+
+On 16 December 2026, 50 virtual users repeatedly checked the cached verdict for `lodash@4.18.1` for 30 seconds. All 154,668 cached-allow checks passed. Including setup, k6 recorded 154,669 requests and zero HTTP failures. Throughput was 5,148.05 requests/s. The median was 8.84 ms, p95 was 15.75 ms and p99 was 25.42 ms.
+
+The [validation log](validation.txt) includes the k6 output. This run measures the cached npm verdict API only. Live wheel downloads depend on upstream bandwidth and can take several minutes.

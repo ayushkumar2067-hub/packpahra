@@ -1,6 +1,7 @@
 """Read-only PyPI adapter. Never invoke pip, extract a wheel or run its contents."""
 
-import hashlib, html, io, json, re, stat, zipfile, zlib
+import hashlib, html, io, json, re, stat, time, zipfile, zlib
+import httpx
 from datetime import datetime, timezone
 from email.parser import BytesParser
 from pathlib import PurePosixPath
@@ -37,9 +38,22 @@ def eligible(name, v, item):
         return False
 
 
+def download(url):
+    """Retry one transient public GET before parsing, hashing or making any decision."""
+    try:
+        return intel.fetch(url)
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code not in (502, 503, 504):
+            raise
+    except (httpx.NetworkError, httpx.TimeoutException, httpx.RemoteProtocolError):
+        pass
+    time.sleep(0.5)
+    return intel.fetch(url)
+
+
 def project(name, v=None):
     suffix = ("/" + quote(v, safe="")) if v else ""
-    data = json.loads(intel.fetch(f"https://pypi.org/pypi/{name}{suffix}/json"))
+    data = json.loads(download(f"https://pypi.org/pypi/{name}{suffix}/json"))
     if canonicalize_name(data["info"]["name"]) != name or (
         v and Version(data["info"]["version"]) != Version(v)
     ):
@@ -144,7 +158,7 @@ def fetch(name, v, filename=None):
         or not origin.path.startswith("/packages/")
     ):
         raise ValueError("Unexpected file origin")
-    blob = intel.fetch(item["url"])
+    blob = download(item["url"])
     if (
         len(blob) != item["size"]
         or hashlib.sha256(blob).hexdigest() != item["digests"]["sha256"]

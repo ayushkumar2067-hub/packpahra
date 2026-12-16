@@ -14,11 +14,16 @@ flowchart LR
   FastAPI --> Redis
   FastAPI --> Verdaccio
   FastAPI --> OSV
-  FastAPI --> Scanner --> XGBoost --> OPA
+  FastAPI -->|npm| Scanner --> XGBoost --> OPA
+  FastAPI -->|PyPI| Wheel[Wheel inspection] --> OPA
   OPA --> Signer --> PostgreSQL
   FastAPI --> JetStream --> Worker --> Sandbox
   Worker --> JetStream --> FastAPI
 ```
+
+The two registries share policy, signatures and audit storage. Only npm uses the trained model and hook runner. The Python path checks wheel metadata, hashes, archive structure and advisory signals. For a dashboard or CLI check the API returns a decision. For an archive request the registry endpoint also enforces that decision.
+
+## npm download path
 
 1. npm requests metadata. The Go proxy rewrites tarball URLs to its configured public address.
 2. A tarball request becomes a check for an exact npm name and version.
@@ -43,7 +48,7 @@ The transaction records the final ID once. A repeated delivery for a completed j
 
 ## Python download path
 
-The FastAPI service also serves a pip-compatible [simple repository index](https://packaging.python.org/en/latest/specifications/simple-repository-api/) at `/simple/{name}/`. It constructs local links from [PyPI JSON metadata](https://docs.pypi.org/api/json/). Each link carries a SHA-256 fragment and the Python version requirement. Downloads under `/wheels/` reselect the named release and filename from the registry. Only HTTPS files on files.pythonhosted.org under /packages/ are accepted. Redirects are disabled. The service checks size, SHA-256, filename, internal METADATA name and version, and bounded ZIP members before calling OPA.
+The FastAPI service also serves a pip-compatible [simple repository index](https://packaging.python.org/en/latest/specifications/simple-repository-api/) at `/simple/{name}/`. It constructs local links from [PyPI JSON metadata](https://docs.pypi.org/api/json/). Each link carries a SHA-256 fragment and the Python version requirement. Downloads under `/wheels/` reselect the named release and filename from the registry. Only HTTPS files on files.pythonhosted.org under /packages/ are accepted. Redirects are disabled. For registry metadata and wheel downloads, a network error, timeout, remote protocol error or HTTP 502, 503 or 504 triggers one retry after half a second. A second failure stops the request. Integrity errors and policy decisions never trigger retries. The service checks size, SHA-256, filename, internal METADATA name and version, and bounded ZIP members before calling OPA.
 
 Two concurrent wheel assessments are permitted per API process. A release with multiple eligible files requires a file-specific index request. The API signs each wheel decision with its filename and digest and serves the same in-memory bytes only after an allow and successful signature verification. The shared archive hash fields retain their original `tarball_` prefix. Python decisions skip the npm cache, npm model, npm version diff and lifecycle runner. Their score and model version are null. The dashboard inventory groups decisions by ecosystem, name, version and filename.
 
