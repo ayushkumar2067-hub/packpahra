@@ -1,0 +1,86 @@
+{
+  "date": "2026-12-16T11:06:56.265803+00:00",
+  "results": [
+    {
+      "repo": "lodash/lodash",
+      "tag": "4.18.1",
+      "manifest_blob": "bd63a6e4f9c93994d2df936efd07e8766fe16896",
+      "release": "lodash@4.18.1",
+      "expected": "allow",
+      "action": "allow",
+      "http": 200,
+      "advisories": [],
+      "reasons": [],
+      "sha256": "696942c2a488c9d7428e9ca5f12ccf03b52de01dcdbfe4d4751d392f0491ae16",
+      "verdict_id": "ef811576-3839-49a6-99a1-bc821db43fc2",
+      "proof": {
+        "ed25519": true,
+        "ml_dsa_65": true,
+        "chain_ok": true,
+        "broken_index": null
+      },
+      "match": true
+    },
+    {
+      "repo": "lodash/lodash",
+      "tag": "4.17.21",
+      "manifest_blob": "83080d4381ebe92e1a6ac5d254dd3fb5bc6fd452",
+      "release": "lodash@4.17.21",
+      "expected": "quarantine",
+      "action": "quarantine",
+      "http": 403,
+      "advisories": [
+        {
+          "id": "GHSA-r5fr-rjxr-66jc",
+          "severity": "HIGH",
+          "malicious": false
+        },
+        {
+          "id": "GHSA-xxjr-mmjv-4gpg",
+          "severity": "MODERATE",
+          "malicious": false
+        }
+      ],
+      "reasons": [
+        "high severity OSV advisory GHSA-r5fr-rjxr-66jc"
+      ],
+      "sha256": "6a087ac9e5702a0c9d60fbcd48696012646ec8df1491dea472b150e79fcaf804",
+      "verdict_id": "987c3001-df05-4191-9f18-a3e950fc0635",
+      "proof": {
+        "ed25519": true,
+        "ml_dsa_65": true,
+        "chain_ok": true,
+        "broken_index": null
+      },
+      "match": true
+    },
+    {
+      "repo": "minimistjs/minimist",
+      "tag": "v1.2.5",
+      "manifest_blob": "c091d41375f9aa3eae87016f11dea7f53786365b",
+      "release": "minimist@1.2.5",
+      "expected": "block",
+      "action": "block",
+      "http": 403,
+      "advisories": [
+        {
+          "id": "GHSA-xvch-5gv4-984h",
+          "severity": "CRITICAL",
+          "malicious": false
+        }
+      ],
+      "reasons": [
+        "critical OSV advisory GHSA-xvch-5gv4-984h"
+      ],
+      "sha256": "a1800ce4d39356e96497bd09a41fad0033a13dd8eeb469008333547505ce4350",
+      "verdict_id": "6838f6b0-db26-405f-80fe-2a86c0a18bb0",
+      "proof": {
+        "ed25519": true,
+        "ml_dsa_65": true,
+        "chain_ok": true,
+        "broken_index": null
+      },
+      "match": true
+    }
+  ]
+}

@@ -4,9 +4,23 @@ The project concept, problem selection, proposed architecture and demonstration 
 
 OpenAI Codex translated that design into the working prototype. Its contributions included substantial code generation across the Go proxy, Python services, Docker configuration, policy, queue, sandbox, CLI, dashboard and MCP server. It also helped create the inert fixtures, generate synthetic training features, train and evaluate XGBoost, run local tests and benchmarks, diagnose false positives, and prepare documentation and the captioned walkthrough.
 
-The video presents recorded local results as a visual replay. The evidence file summarizes a particular run. Verdict UUIDs and Merkle roots will differ on other installations. The project uses XGBoost and deterministic OPA rules at runtime. No hosted generative model receives package source for a verdict.
+The [demo](PackPahra.mp4) uses a timed replay of commands and output from a public clone of commit `3615c1e`. We condensed Docker logs, used cached build layers and started with empty application volumes. The dashboard images and [three-case report](demo-run.json) come from that run. The README screenshots and [extended fixture evidence](evidence.json) are separate runs. Verdict IDs and audit roots vary. The project uses XGBoost and deterministic OPA rules at runtime. No hosted generative model receives package source for a verdict.
 
-Dependencies appear in verdict/requirements.txt, the service Dockerfiles and the Compose files. The Go gateway uses the standard library.
+## Open-source components, tools and external data
+
+| Role | What we used |
+|---|---|
+| Gateway and registry | Go standard library for HTTP forwarding and hashing, Verdaccio for local npm metadata and archives |
+| Assessment | Python, FastAPI and Uvicorn for the API, HTTPX for requests, RapidFuzz for name matching, NumPy and XGBoost for model features and scores, Open Policy Agent for Rego rules |
+| Storage and verification | PostgreSQL and Psycopg for audit records, Redis for caching, cryptography for Ed25519 and pqcrypto for ML-DSA-65 |
+| Dynamic review | Docker Compose for local services, NATS JetStream for jobs, Node.js and strace for offline hook observation |
+| Developer interfaces | Typer for the CLI, MCP Python SDK for agent tools and CycloneDX for the inventory format |
+| Testing and media | pytest, Go tests, OPA tests, npm, k6, browser automation, Pillow for title and caption graphics and FFmpeg for video encoding |
+| Public data | GitHub release manifests, npm registry archives and OSV advisory metadata. The comparison uses public releases without running their install scripts. |
+
+See [Python dependencies](../verdict/requirements.txt), [service images](../docker-compose.yml), [optional tools](../tools.yml) and the Dockerfiles in each service directory for versions and build details.
+
+## Design and review
 
 The dashboard redesign drew on Hallmark, Taste Skill, Vercel’s Web Interface Guidelines and VoltAgent’s design reference collection. Codex implemented the layout and controls in local HTML, CSS and JavaScript and tested the rendered dashboard at desktop, tablet and phone widths. The running application does not need these design tools or a third-party design API.
 

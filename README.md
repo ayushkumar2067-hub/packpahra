@@ -4,11 +4,22 @@
 
 An install hook can run before anyone has read the source. PackPahra checks the exact release before handing over a tarball. Even a low-scoring package can be quarantined when a version diff finds a new recipient. Each decision is signed with Ed25519 and ML-DSA-65.
 
-[96-second walkthrough](docs/PackPahra.mp4) · [Architecture](docs/ARCHITECTURE.md) · [Test evidence](docs/evidence.json) · [Sample SBOM](docs/example.cdx.json) · [AI disclosure](docs/AI_USAGE.md)
+**[Watch or download the 90-second demo (MP4)](https://raw.githubusercontent.com/ayushkumar2067-hub/packpahra/main/docs/PackPahra.mp4)** · [Video in the repo](docs/PackPahra.mp4) · [Results from this run](docs/demo-run.json)
+
+The captioned video shows the public clone at 0:06, `bash judge.sh` at 0:11 and the dashboard decisions at 0:34 (allow), 0:46 (quarantine) and 0:58 (block). The terminal replay condenses Docker output. Dashboard captures come from that same run.
+
+[Architecture](docs/ARCHITECTURE.md) · [Security and privacy](docs/SECURITY.md) · [Test evidence](docs/evidence.json) · [Benchmarks](docs/BENCHMARKS.md) · [Sample SBOM](docs/example.cdx.json) · [AI and open-source disclosure](docs/AI_USAGE.md)
 
 ## One command for judges
 
-Start Docker with Compose v2 or later. From the cloned repository root, run this in Bash.
+Start Docker with Compose v2 or later. If you need the source, clone it first.
+
+```sh
+git clone https://github.com/ayushkumar2067-hub/packpahra.git
+cd packpahra
+```
+
+From the repository root, run this in Bash.
 
 ```sh
 bash judge.sh
@@ -43,13 +54,6 @@ We used OpenAI Codex extensively to implement the design, generate fixtures and 
 ## Optional extended demo
 
 Use Git, Bash, curl 7.71+, Docker Desktop with Compose v2 or later, Node.js 20+ and npm. Start Docker and make sure local ports 4873, 8000 and 8081 are free. The build and live checks need internet access. On Apple Silicon, Docker Desktop may use amd64 emulation for OPA.
-
-From a fresh terminal, clone the public repository. If you already have the source, start in its root and skip this block.
-
-```sh
-git clone https://github.com/ayushkumar2067-hub/packpahra.git
-cd packpahra
-```
 
 If you already ran `bash judge.sh`, skip this setup block and continue with the seed script. For manual setup, the health check retries while the API starts.
 

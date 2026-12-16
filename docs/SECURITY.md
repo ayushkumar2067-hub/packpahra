@@ -2,6 +2,10 @@
 
 Local evaluation only. The unauthenticated dashboard, registry and API bind to loopback. Local processes can call them, including anonymous publication for the reserved fixtures. Never expose those ports publicly. The demo database password is for disposable development.
 
+## Data handling
+
+Registry requests can disclose package names and versions to the upstream registry. With OSV enabled, the advisory lookup also sends package identity and version to OSV. The judge script contacts GitHub for public manifests. Use public packages for this demonstration. The model runs locally. PostgreSQL retains signed decisions and identifiers, and local volumes hold keys, archives and queue state across shutdowns. Treat exported inventories and reports as dependency information. Restrict access to the Docker host and review exports before sharing.
+
 | STRIDE threat | Prototype control and remaining work |
 | --- | --- |
 | Spoofing | Fixed registry and API origins. Add service authentication and TLS before remote use. |
