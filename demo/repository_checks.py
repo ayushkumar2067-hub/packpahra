@@ -1,5 +1,6 @@
 """Cross-check tagged GitHub manifests against the local npm gateway. No installation."""
 
+import argparse
 from datetime import datetime, timezone
 import hashlib, json, sys
 import httpx
@@ -105,9 +106,20 @@ def run(client, repo, tag, blob, expected):
     )
 
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--screenshots", action="store_true", help="Check the three README releases")
+cases = CASES
+if parser.parse_args().screenshots:
+    by_tag = {(case[0], case[1]): case for case in CASES}
+    cases = [
+        by_tag["lodash/lodash", "4.18.1"],
+        by_tag["lodash/lodash", "4.17.21"],
+        by_tag["minimistjs/minimist", "v1.2.5"],
+    ]
+
 with httpx.Client(timeout=60, trust_env=False) as client:
     results = []
-    for case in CASES:
+    for case in cases:
         try:
             row = run(client, *case)
             print(

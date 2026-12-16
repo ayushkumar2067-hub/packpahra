@@ -28,7 +28,16 @@ We used OpenAI Codex extensively to implement the design, generate fixtures and 
 
 ## Run the demo
 
-Install Docker Desktop with Compose v2 or later, Node.js 20+ and npm. Start Docker, open the project root and run the following. The initial build and public npm example need internet access.
+Use Git, Bash, curl 7.71+, Docker Desktop with Compose v2 or later, Node.js 20+ and npm. Start Docker and make sure local ports 4873, 8000 and 8081 are free. The build and live checks need internet access. On Apple Silicon, Docker Desktop may use amd64 emulation for OPA.
+
+From a fresh terminal, clone the public repository. If you already have the source, start in its root and skip this block.
+
+```sh
+git clone https://github.com/ayushkumar2067-hub/packpahra.git
+cd packpahra
+```
+
+Run the setup once per fresh clone. The health check retries while the API starts.
 
 ```sh
 cp .env.example .env
@@ -53,6 +62,16 @@ Open the [dashboard](http://localhost:8000/dashboard) and enter an exact release
 
 Seed scripts publish only to local Verdaccio on port 4873. The original four scenarios use npm with disposable caches and disabled lifecycle scripts. The two additional scenarios exercise the offline runner. Known demo hashes use simulated release ages to isolate policy rules. The invented-name list contains one supplied example.
 
+### Reproduce the three screenshots
+
+After setup, run the following from the repository root with the default OSV setting. The check reads tagged GitHub manifests, requests each release through the gateway and verifies both signatures and the audit chain. It prints each decision and saves the full results locally.
+
+```sh
+docker compose exec -T verdict python - --screenshots < demo/repository_checks.py > screenshot-checks.json
+```
+
+Expect `lodash@4.18.1 allow 200`, `lodash@4.17.21 quarantine 403` and `minimist@1.2.5 block 403`. Refresh the [dashboard](http://localhost:8000/dashboard) and select each version to see the corresponding panel. Audit numbers and IDs vary by installation. The command exits nonzero on a mismatch. Live advisories may change over time. Omit `--screenshots` to check all 11 releases.
+
 ## How it works
 
 ```mermaid
@@ -73,7 +92,7 @@ Use the [API explorer](http://localhost:8000/docs) to inspect requests. The gate
 ```sh
 ./packpahra check npm lodash@4.18.1
 ./packpahra verify YOUR_VERDICT_UUID
-./packpahra sbom package-lock.json -o sbom.cdx.json
+./packpahra sbom demo/package-lock.json -o sbom.cdx.json
 npm view lodash version --registry http://localhost:8081
 ```
 
@@ -97,6 +116,8 @@ Build the optional MCP server with `docker compose -f docker-compose.yml -f tool
 The stdio tools are check_package(ecosystem, name, version) and safe_install_command(name, version). The latter returns a reason for react-form-guard-pro@0.0.1. It only suggests a command on allow and never executes it.
 
 ## Validation and performance
+
+Run these after completing the demo, including the sandbox step. The evidence script reads the decisions created by those checks.
 
 ```sh
 docker compose exec -T verdict python -m pytest -q

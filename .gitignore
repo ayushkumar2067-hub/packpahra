@@ -1,4 +1,6 @@
 .env
+/sbom.cdx.json
+/screenshot-checks.json
 keys/
 .venv/
 __pycache__/
