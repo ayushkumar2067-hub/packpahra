@@ -1,126 +1,61 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PackPahra · Verdicts</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#182638;font:14px system-ui,sans-serif}
-main,nav{width:min(1180px,94%);margin:auto}header{background:#102338;color:white}nav,.line,button{display:flex;align-items:center;gap:12px}
-nav{height:68px;font-size:21px;font-weight:680;letter-spacing:-.7px}nav span{margin-left:auto;font:13px monospace;color:#a1f3d7}
-h1{font-size:30px;letter-spacing:-1px;margin:32px 0 4px}p,small{color:#607287;line-height:1.6}p{margin:6px 0 20px}
-button,input,select{border:1px solid #d5dde6;background:white;padding:10px 14px;border-radius:8px;font:inherit;color:inherit;cursor:pointer}
-input{flex:1;min-width:100px;cursor:text}button:hover,tr:hover{background:#f2f8fc}
-.cards,.layout{display:grid;gap:16px;margin:20px 0;grid-template-columns:repeat(3,1fr) 1.6fr}
-article,section,aside{background:white;border:1px solid #dce3eb;border-radius:12px;min-width:0}
-article,aside{padding:20px}article strong{display:block;font-size:28px;margin-top:6px}
-.layout{grid-template-columns:1.9fr 1fr;align-items:start}section{overflow:auto}.tools{padding:16px}
-table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}td,th{border-top:1px solid #e7ebef;padding:15px}
-th,h3{font:600 11px system-ui;text-transform:uppercase;letter-spacing:1px;color:#617187}th{background:#f8fafc}tr{cursor:pointer}
-td:first-child{font-weight:600}td small{display:block;font:12px monospace;margin-top:5px}
-.selected{background:#edf5ff;box-shadow:inset 3px 0 #387fec}b{font-size:12px;border-radius:6px;padding:4px 9px;display:inline-block;text-transform:capitalize}
-.allow{background:#daf7ec;color:#066953}.block{background:#ffe5ea;color:#b32646}.quarantine{background:#fff0cc;color:#865400}
-code{display:block;overflow-wrap:anywhere;font:12px/1.6 monospace;color:#40556e}h2{font-size:19px;overflow-wrap:anywhere}
-h3{margin-top:24px}.row{display:flex;justify-content:space-between;gap:5px;margin:10px 0;font-size:13px}
-aside{overflow-wrap:anywhere}.proof{background:#eff9f6;color:#056149;padding:12px;border-radius:8px}
-@media(max-width:900px){.layout{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}article{padding:12px}td,th{padding:10px}nav span{font-size:11px}}
-
-form{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px;background:white;border:1px solid #dce3eb;border-radius:12px}
-form label{font-weight:600}form input{min-width:160px}form button{background:#125b50;color:white;border-color:#125b50}form button:hover{background:#0a4039}
-a{color:#125b50;font-weight:600;text-decoration:none;padding:8px}
-#feedback{display:block;margin:12px 0;overflow-wrap:anywhere}
-article code{margin-top:6px}.selected td{background:#ebf4ff}tr:focus-visible{outline:2px solid #246ad0}
-@media(max-width:650px){form label{width:100%}form a{padding:0}main{width:95%}.cards{gap:8px}article code{font-size:10px}h1{font-size:24px}nav{font-size:17px}td:last-child,th:last-child{display:none}td:first-child{white-space:normal;overflow-wrap:anywhere}td,th{padding:8px}table{font-size:12px}.tools{padding:10px;gap:6px}.tools input{width:45%}}
-section{max-height:76vh;scrollbar-gutter:stable}thead{position:sticky;top:0;z-index:1}.tools{position:sticky;left:0}
-@media(max-width:900px){section{max-height:330px}aside{scroll-margin:8px}}
-</style>
-<header><nav><svg width="34" height="38" viewBox="0 0 36 38" fill="none" stroke="#65e2bd" stroke-width="2.5" stroke-linejoin="round"><path d="M18 2 33 8V19Q32 29 18 36 4 29 3 19V8Z"/><path d="m10 14 8-4 8 4v9l-8 4-8-4zm0 0 8 4 8-4m-8 4v9"/></svg>PackPahra<span id="status">Connecting…</span></nav></header>
-<main><div class="line"><h1>Package verdicts</h1><button style="margin:28px 0 0 auto" onclick="load()">↻ Refresh</button></div>
-<p id="summary"></p><form id="check"><label for="spec">Check npm release</label><input required id="spec" placeholder="lodash@4.17.21" autocomplete="off"><button id="submit">Check package</button><a href="/v1/inventory" download>↓ Export reviewed SBOM</a></form>
-<output id="feedback" aria-live="polite"></output><div class="cards" id="cards"></div>
-<div class="layout"><section><div class="line tools"><input type="search" id="search" placeholder="Search packages" aria-label="Search packages"><select id="filter" aria-label="Decision"><option value="">All actions</option><option>allow</option><option>quarantine</option><option>block</option></select></div>
-<table><thead><tr><th>Package</th><th>Action</th><th>Risk</th><th>Time</th></tr></thead><tbody id="rows"></tbody></table></section><aside id="detail">Select a verdict to inspect its evidence.</aside></div></main>
-<script>
-const el=id=>document.getElementById(id)
-let data=[],selected,preferred
-function add(parent,tag,text,style=''){
- const node=document.createElement(tag);node.textContent=text;node.className=style;parent.append(node);return node
-}
-async function api(path,opts){
- const r=await fetch('/v1/'+path,opts);if(!r.ok)throw Error(r.status===422?'Enter an exact name and version, such as lodash@4.17.21.':'Unable to check this release. Check its name, version and registry availability.');return r.json()
-}
-async function load(){
- try{
- const [list,audit]=await Promise.all([api('verdicts?limit=100'),api('audit/root')])
- data=list;el('cards').replaceChildren()
- el('summary').textContent='Latest '+list.length+' signed decisions · '+audit.count+' audit entries'
- for(const a of ['allow','quarantine','block']){
- const card=add(el('cards'),'article','');add(card,'b',a,a);add(card,'strong',list.filter(v=>v.action===a).length)
- }
- const root=add(el('cards'),'article','');add(root,'small','Merkle root');add(root,'code',audit.root||'No entries')
- el('status').textContent='●  npm gateway / local';render()
- }catch{el('status').textContent='API unavailable'}
-}
-function render(){
- const rows=el('rows');rows.replaceChildren()
- const list=data.filter(v=>(!el('filter').value||v.action===el('filter').value)&&v.name.includes(el('search').value.toLowerCase()))
- for(const v of list){
- const tr=add(rows,'tr','');tr.tabIndex=0
- const name=add(tr,'td',v.name);add(name,'small',v.version)
- add(add(tr,'td',''),'b',v.action,v.action)
- add(tr,'td',(v.risk_score*100).toFixed(1)+'%');add(tr,'td',new Date(v.created_at).toLocaleTimeString())
- tr.onclick=()=>{inspect(v,tr);if(innerWidth<=900)el('detail').scrollIntoView({block:'start'})};tr.onkeydown=e=>{if(e.key==='Enter')tr.click()}
- }
- if(list.length){
- const match=list.findIndex(v=>v.verdict_id===preferred)
- const i=Math.max(0,match);inspect(list[i],rows.children[i]);rows.closest('section').scrollTop=i?rows.children[i].offsetTop-38:0
- preferred=null
- }
- else {selected=null;el('detail').textContent='No matching verdicts.'}
-}
-async function inspect(v,tr){
- selected=v;document.querySelector('.selected')?.classList.remove('selected');tr.className='selected'
- const panel=el('detail');panel.replaceChildren()
- add(panel,'small','AUDIT ENTRY  #'+v.audit.index);add(panel,'h2',v.name+'@'+v.version)
- add(panel,'b',v.action,v.action);add(panel,'p',v.explanation)
- add(panel,'small','OSV · '+v.osv_status+(v.simulated_age?' · Simulated demo age':''))
- add(panel,'h3','Sandbox')
- add(panel,'code',v.sandbox.status.replaceAll('_',' '))
- if(v.sandbox.sb_exec_shell!==undefined){
- for(const [key,label] of [['sb_exec_shell','Shell started'],['sb_secret_reads','Secret path accessed'],['sb_connect_attempts','Network attempted']]){
- add(panel,'div',label+' · '+(v.sandbox[key]?'Yes':'No'),'row')
- }}
- if(v.parent_verdict_id){add(panel,'small','Original quarantine');add(panel,'code',v.parent_verdict_id)}
- if(v.sandbox.status==='pending'){
- const btn=add(panel,'button','Check trace result')
- btn.onclick=async()=>{try{const next=await api('verdicts/'+v.verdict_id+'/followup')
- if(next.verdict_id===v.verdict_id){btn.textContent='Still pending · Retry';return}
- preferred=next.verdict_id;el('filter').value='';el('feedback').textContent=next.action.toUpperCase()+' · '+next.explanation;await load()}catch{btn.textContent='Trace unavailable'}}
- }
- add(panel,'h3','Model signals · SHAP')
- for(const f of v.top_features){
- const row=add(panel,'div',f.feature.replaceAll('_',' '),'row');add(row,'code',(f.shap>0?'+':'')+f.shap.toFixed(3))
- }
- add(panel,'h3','Verification');const note=add(panel,'div','Verifying…')
- add(panel,'h3','Tarball SHA-256');add(panel,'code',v.tarball_sha256)
- add(panel,'h3','Verdict ID');add(panel,'code',v.verdict_id)
- try{
- const r=await api('verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({verdict_id:v.verdict_id})})
- if(selected!==v)return
- const ok=r.chain_ok&&r.ed25519&&r.ml_dsa_65
- note.className=ok?'proof':'block';note.textContent=ok?'✓ Ed25519, ML-DSA-65 and chain verified':'Verification failed'
- }catch{note.textContent='Verification unavailable'}
-}
-el('check').onsubmit=async e=>{
- e.preventDefault()
- const spec=el('spec').value.trim(),at=spec.lastIndexOf('@'),out=el('feedback')
- if(at<1||at===spec.length-1){out.textContent='Enter the full release, such as lodash@4.17.21.';return}
- el('submit').disabled=true;out.textContent='Checking release…'
- try{
- const v=await api('verdicts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:spec.slice(0,at),version:spec.slice(at+1),client:'dashboard'})})
- out.textContent=spec+' · '+v.action.toUpperCase()+' · '+v.explanation
- el('filter').value='';el('search').value='';preferred=v.verdict_id;await load()
- if(!data.some(row=>row.verdict_id===v.verdict_id)){data.unshift(v);preferred=v.verdict_id;render()}
- if(innerWidth<=900)el('detail').scrollIntoView({block:'start'})
- }catch(err){out.textContent=err.message}
- finally{el('submit').disabled=false}
-}
-el('search').oninput=el('filter').onchange=()=>{el('feedback').textContent='';render()};load()
-</script></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10151d">
+<title>Package verdicts · PackPahra</title>
+<link rel="stylesheet" href="/ui/console.css">
+<script defer src="/ui/console.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to verdicts</a>
+<svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm-9 5 9 5 9-5m-9 5v10M7.5 4.5l9 5"/></symbol>
+<symbol id="reload" viewBox="0 0 24 24"><path d="M3 11a9 9 0 0 1 15-6l3 3m0-6v6h-6M21 13a9 9 0 0 1-15 6l-3-3m0 6v-6h6"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="search-icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/></symbol>
+<symbol id="allow" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6"/></symbol>
+<symbol id="block" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="quarantine" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Zm-4 9 3 3 5-5"/></symbol>
+</svg>
+<header><nav class="wrap" aria-label="Workspace">
+<svg class="brand" aria-hidden="true" viewBox="0 0 36 40"><path d="M18 2 33 8V19Q32 29 18 37 4 29 3 19V8Z"/><path d="m10 14 8-4 8 4v9l-8 4-8-4zm0 0 8 4 8-4m-8 4v9"/></svg>
+<strong>PackPahra</strong><span class="workspace">npm registry</span>
+<span id="status" role="status">Connecting…</span>
+<a class="control" href="/v1/inventory" download title="Export recent reviewed releases as CycloneDX 1.6"><svg aria-hidden="true"><use href="#download"/></svg>Export SBOM</a>
+</nav></header>
+<main class="wrap" id="main">
+<div class="heading"><div><h1>Package verdicts</h1><p id="summary">Reading the audit log…</p></div>
+<button id="refresh"><svg aria-hidden="true"><use href="#reload"/></svg>Refresh</button></div>
+<form id="check" novalidate>
+<label for="spec"><svg aria-hidden="true"><use href="#cube"/></svg><span>Check npm release</span></label>
+<input id="spec" name="package" aria-label="Check npm release" spellcheck="false" autocomplete="off" autocapitalize="none" required placeholder="e.g. lodash@4.17.21…" aria-describedby="feedback">
+<button id="submit" class="primary">Check package<svg aria-hidden="true"><use href="#arrow"/></svg></button>
+</form>
+<output id="feedback" aria-live="polite"></output>
+<section class="overview" aria-label="Recent decisions">
+<div id="cards"></div>
+<div class="history"><div class="between"><span>Decision history</span><small>Oldest to newest</small></div>
+<div id="strip" role="img" aria-label="Release decisions in chronological order"></div></div>
+</section>
+<div class="layout">
+<section class="ledger" aria-label="Verdict history">
+<div class="tools">
+<label class="search"><svg aria-hidden="true"><use href="#search-icon"/></svg><input type="search" placeholder="Search packages…" id="search" name="search" aria-label="Search packages" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+<select id="filter" aria-label="Decision" name="decision"><option value="">All actions</option><option value="allow">Allow</option><option value="quarantine">Quarantine</option><option value="block">Block</option></select>
+</div>
+<div class="scroll" id="scroll">
+<table><thead><tr><th scope="col">Package</th><th scope="col">Action</th><th scope="col">Risk</th><th scope="col">Time</th></tr></thead><tbody id="rows"></tbody></table>
+<div id="empty" hidden></div>
+</div>
+<footer><span id="count" aria-live="polite"></span><button id="clear" hidden>Clear filters</button></footer>
+</section>
+<aside id="detail" tabindex="-1" aria-label="Selected verdict">Select a release to inspect the decision.</aside>
+</div>
+<div class="root"><svg aria-hidden="true"><use href="#shield"/></svg><span>Merkle root</span><code id="root">Waiting for audit data…</code></div>
+</main>
+</body></html>

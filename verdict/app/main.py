@@ -13,6 +13,7 @@ import time
 import psycopg, redis, httpx
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from . import audit, intel
 from .signer import Signer
@@ -37,6 +38,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="PackPahra", lifespan=lifespan)
+app.mount("/ui", StaticFiles(directory="app/ui"), name="ui")
 
 
 class Request(BaseModel):

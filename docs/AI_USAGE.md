@@ -7,3 +7,5 @@ OpenAI Codex translated that design into the working prototype. Its contribution
 The video presents recorded local results as a visual replay. The evidence file summarizes a particular run. Verdict UUIDs and Merkle roots will differ on other installations. The project uses XGBoost and deterministic OPA rules at runtime. No hosted generative model receives package source for a verdict.
 
 Dependencies appear in verdict/requirements.txt, the service Dockerfiles and the Compose files. The Go gateway uses the standard library.
+
+The dashboard redesign drew on Hallmark, Taste Skill, Vercel’s Web Interface Guidelines and VoltAgent’s design reference collection. Codex implemented the layout and controls in local HTML, CSS and JavaScript and tested the rendered dashboard at desktop, tablet and phone widths. The running application does not need these design tools or a third-party design API.

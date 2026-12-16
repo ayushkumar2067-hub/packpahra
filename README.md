@@ -101,3 +101,7 @@ The bootstrap model uses 228 assumed-benign installed npm dependencies, 120 simu
 This local hackathon prototype uses Docker isolation and strace. It runs explicit lifecycle hooks without installing dependencies. It cannot reproduce every npm environment. Production use requires stronger isolation, authentication and key management. Direct downloads, preexisting caches and lockfiles can bypass a registry-only gate. See [security boundaries](docs/SECURITY.md).
 
 Stop with `docker compose down`. Preserve the named volumes to retain keys, queues and audit history.
+
+### Dashboard shortcuts
+
+Select an action total to filter the table. Press `/` to search by package or version, then use Tab and Enter to inspect a release. The history strip shows the latest 100 decisions in chronological order. The selected record shows signature verification, sandbox results and each model signal’s direction. The audit root and identifiers have copy controls.
