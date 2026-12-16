@@ -8,7 +8,7 @@
 
 **0:16** Start with Allow. This version of Lodash has no blocking advisory in the live check. We still need to inspect the archive.
 
-**0:27** Now click Quarantine. A high-severity advisory flags this Python release for review. The panel on the right shows the advisory ID.
+**0:27** Now click Quarantine to check urllib3. A high-severity advisory flags this release for review. Its ID appears on the right.
 
 **0:38** Finally, click Block. This version of Minimist has a critical advisory. The red result tells us why the release should be stopped.
 
@@ -30,9 +30,9 @@
 
 **2:04** For Minimist, a critical advisory triggers a block. The policy takes priority over the model score. The verdict ID lets a reviewer trace that decision.
 
-**2:16** Now switch to Python. The gateway verifies the wheel's name, version, and hash without running its code. This first wheel passes.
+**2:16** Our first Python example is IDNA. The gateway verifies the wheel’s name, version, and hash without running its code. All three match.
 
-**2:28** The second wheel is quarantined. Here, the decision comes from wheel checks and advisory rules. The model trained on npm packages doesn't score Python releases.
+**2:28** A high-severity advisory puts urllib3 on hold. Python wheels follow policy rules. The npm model doesn’t score them.
 
 **2:40** Critical advisories block this Django release. The client receives the reasons and a verdict ID. The wheel stays behind the gate.
 
@@ -40,7 +40,9 @@
 
 **3:00** The Python Package Index confirms the name is missing. PackPahra saves it and checks again later.
 
-**3:09** We simulate that name being registered. At ten days old, the release is blocked. At forty days, it still needs review. Nothing was published.
+**3:09** We simulate registration in both registries, without publishing a package.
+
+**3:15** At ten days, the release is blocked. At forty days, it still needs review.
 
 **3:22** Finally, we test the sandbox with a harmless probe. The process runs without root privileges and cannot open network sockets.
 

@@ -28,7 +28,7 @@ An install hook can run before anyone has read the source. PackPahra checks the 
 
 ## Demo video
 
-**[Play the walkthrough in your browser](https://packpahra.opencormorant64.chatgpt.site/demo)** · [Download MP4](https://raw.githubusercontent.com/ayushkumar2067-hub/packpahra/main/docs/PackPahra.mp4?v=voice1) · [Read the transcript](docs/TRANSCRIPT.md)
+**[Play the walkthrough in your browser](https://packpahra.opencormorant64.chatgpt.site/demo)** · [Download MP4](https://raw.githubusercontent.com/ayushkumar2067-hub/packpahra/main/docs/PackPahra.mp4?v=voice2) · [Read the transcript](docs/TRANSCRIPT.md)
 
 The walkthrough runs **3:52** and includes an English AI voiceover. Press Play or select a chapter to start with sound. Use the player’s caption control for the full narration.
 

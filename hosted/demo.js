@@ -5,7 +5,8 @@ if (window.VTTCue && video.addTextTrack) {
   track.mode = 'hidden';
   for (const [start,end,text] of narration) {
     const cue = new VTTCue(start,end,text);
-    cue.line = 1;
+    // Keep live captions away from the example buttons and the result banner.
+    cue.line = start < 60 ? -2 : 0;
     track.addCue(cue);
   }
 }
