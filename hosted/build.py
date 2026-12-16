@@ -4,7 +4,7 @@ from pathlib import Path
 here=Path(__file__).parent
 base=here.parent/'verdict/app'
 html=(base/'dashboard.html').read_text().replace('href="/v1/inventory" download','id="export" href="#"').replace('Export recent reviewed releases','Export session releases')
-html=html.replace('<form id="check"', '''<p class="notice">Check a public release against npm or PyPI and OSV. Your browser sends them the name and version. Live checks skip archive scanning, signing and sandbox execution. <a href="https://github.com/ayushkumar2067-hub/packpahra">Full gateway on GitHub</a></p>
+html=html.replace('<form id="check"', '''<p class="notice">Check a public release against npm or PyPI and OSV. Your browser sends them the name and version. Live checks skip archive scanning, signing and sandbox execution. <a href="https://github.com/ayushkumar2067-hub/packpahra">Full gateway on GitHub</a> · <a href="/demo">Watch the demo</a></p>
 <div class="quick"><span id="try-label">Try a live example</span><div id="examples" role="group" aria-labelledby="try-label"></div></div>
 <form id="check"''' ).replace('>Refresh</button>', '>Reset demo</button>').replace('Merkle root','Session').replace('Waiting for audit data…','This tab keeps the last 44 live lookups until you reset or reload.')
 css=(base/'ui/console.css').read_text()+"""
@@ -65,5 +65,11 @@ sub("el('feedback').textContent=text;", "delete el('feedback').dataset.action;el
 sub("el('spec').value='';message('');", "el('spec').value='';el('spec').removeAttribute('aria-invalid');message('');")
 sub("+' live lookups'", "+(data.length===7?' live lookup':' live lookups')")
 sub("load();\n","load(examples.at(-1));\n")
-assets={'/':['text/html',html],'/ui/console.js':['text/javascript',js],'/ui/console.css':['text/css',css]}
+icon = '<link rel="icon" type="image/svg+xml" href="/shield.svg">'
+def page(source):
+    return ['text/html',source.replace('</head>',icon+'\n</head>')]
+assets={'/shield.svg':['image/svg+xml',(here/'shield.svg').read_text()],
+        '/demo':page((here/'demo.html').read_text()),
+        '/ui/demo.js':['text/javascript',(here/'demo.js').read_text()],
+        '/':page(html),'/ui/console.js':['text/javascript',js],'/ui/console.css':['text/css',css]}
 Path(sys.argv[1]).write_text('const assets='+json.dumps(assets)+';\n'+(here/'worker.mjs').read_text())

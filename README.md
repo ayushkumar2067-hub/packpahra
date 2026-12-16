@@ -4,7 +4,7 @@
 
 **[Open the public dashboard](https://packpahra.opencormorant64.chatgpt.site/)** · No login, installation or Docker required.
 
-[Watch the 3:52 demo](https://raw.githubusercontent.com/ayushkumar2067-hub/packpahra/main/docs/PackPahra.mp4) · [Jump to the video chapters](#demo-video)
+[Watch the 3:52 demo](https://packpahra.opencormorant64.chatgpt.site/demo) · [Jump to the video chapters](#demo-video)
 
 Under **Try a live example**, click any button to run a fresh registry and OSV check. No typing required.
 
@@ -24,11 +24,11 @@ Only check public packages. Your browser sends the name and version to npm or Py
 
 ActTrident AI Hackathon 2026 · Software Supply Chain Security & Policy Enforcement · [Round 1 proposal compared with the working build](#from-round-1-to-the-working-prototype)
 
-An install hook can run before anyone has read the source. PackPahra checks the exact release before handing over a tarball. Even a low-scoring package can be quarantined when a version diff finds a new recipient. Each decision is signed with Ed25519 and ML-DSA-65.
+An install hook can run before anyone has read the source. PackPahra checks the exact release before handing over a tarball. Even a low-scoring package can be quarantined when a version diff finds a new recipient. The full gateway signs each decision with Ed25519 and ML-DSA-65.
 
 ## Demo video
 
-**[Watch or download the walkthrough · 3:52 (MP4)](https://raw.githubusercontent.com/ayushkumar2067-hub/packpahra/main/docs/PackPahra.mp4)** · [Video in the repo](docs/PackPahra.mp4)
+**[Play the walkthrough in your browser](https://packpahra.opencormorant64.chatgpt.site/demo)** · [Download MP4](https://raw.githubusercontent.com/ayushkumar2067-hub/packpahra/main/docs/PackPahra.mp4) · 3:52 · On-screen captions · No audio
 
 | Time | What to look for |
 |---|---|
@@ -37,12 +37,14 @@ An install hook can run before anyone has read the source. PackPahra checks the 
 | 0:27 | Quarantine · Inspect the high-severity advisory for `urllib3==1.26.4` |
 | 0:38 | Block · Inspect the critical advisory for `minimist@1.2.5` |
 | 0:49 | Compare the three live results with the saved examples |
+| 1:00 | Switch from live advisory screening to the full gateway |
 | 1:07 | Clone the public repository and run `bash judge.sh --extended` |
 | 1:40 | npm dashboard · Lodash 4.18.1 allowed, Lodash 4.17.21 quarantined and Minimist 1.2.5 blocked |
 | 2:16 | PyPI dashboard · idna 3.10 allowed, urllib3 1.26.4 quarantined and Django 2.2.1 blocked |
 | 2:52 | Live PyPI check of a known project and an invented name, followed by the saved watchlist entry |
 | 3:09 | Simulated registration · compare policy decisions for 10-day-old and 40-day-old releases |
 | 3:22 | Sandbox probe · verify denied sockets, resource limits and unprivileged execution |
+| 3:44 | Team credits and AI disclosure |
 
 The first minute shows a signed-out browser running live registry and OSV checks. At 1:00, the video switches to the full Docker workflow with a condensed terminal replay and dashboard captures from the same fresh clone. Match the six verdict IDs to the [npm report](docs/demo-run.json) and [PyPI report](docs/wheel-checks.json). The [terminal transcript](docs/demo-terminal.txt) includes the extra commands used to show the live name lookup, individual watchlist tests and sandbox probe. The registration is simulated. No package was published.
 
@@ -282,6 +284,6 @@ This local hackathon prototype uses Docker isolation and strace. It runs explici
 
 Stop with `docker compose down`. Preserve the named volumes to retain keys, queues and audit history.
 
-### Dashboard shortcuts
+### Local dashboard shortcuts
 
 Select an action total to filter the table. Press `/` to search by package or version, then use Tab and Enter to inspect a release. The history strip shows the latest 100 decisions in chronological order. The selected record shows signature verification, sandbox results and each model signal’s direction. The audit root and identifiers have copy controls.

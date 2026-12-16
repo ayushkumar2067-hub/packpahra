@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PackPahra · Demo video</title>
+<link rel="stylesheet" href="/ui/console.css">
+<script defer src="/ui/demo.js"></script>
+<style>
+main{width:min(94%,1220px);margin:24px auto;font-size:16px}
+.head,.links{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.head{justify-content:space-between;margin-bottom:20px}
+h1{font-size:clamp(24px,3vw,34px)}p{margin-top:6px}
+a{color:var(--mint)}.links{margin-top:20px}
+.viewer{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-items:start}
+video{display:block;aspect-ratio:16/9;width:100%;background:black;border-radius:12px;border:1px solid var(--line)}
+section{display:grid;gap:5px}
+section button{justify-content:flex-start;min-height:40px;padding:6px 12px;font-size:14px}
+button[aria-current=true]{border-color:var(--mint);color:var(--mint);background:#142d2c}
+time{font-family:var(--mono);color:var(--quiet)}
+@media(max-width:960px){.viewer{grid-template-columns:1fr}section{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}}
+</style>
+</head>
+<body>
+<main>
+<div class="head"><div><h1>PackPahra walkthrough</h1><p>3:52 · On-screen captions · No audio</p></div><a class="control primary" href="/">Open dashboard</a></div>
+<div class="viewer">
+<div>
+<video controls muted playsinline preload="metadata" aria-label="PackPahra demo" src="https://raw.githubusercontent.com/ayushkumar2067-hub/packpahra/main/docs/PackPahra.mp4"></video>
+<p id="notice" role="status"></p>
+<div class="links"><a href="https://raw.githubusercontent.com/ayushkumar2067-hub/packpahra/main/docs/PackPahra.mp4">Download MP4</a><a href="https://github.com/ayushkumar2067-hub/packpahra#demo-video">Read the guide on GitHub</a></div>
+</div>
+<section aria-label="Video chapters"></section>
+</div>
+</main>
+</body>
+</html>

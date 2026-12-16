@@ -5,6 +5,6 @@ export default {
     const [type,body]=assets[path];
     return new Response(request.method==='HEAD'?null:body,{headers:{'content-type':type+'; charset=utf-8',
       'x-content-type-options':'nosniff','referrer-policy':'no-referrer','cache-control':'no-cache',
-      'content-security-policy':"default-src 'self'; connect-src 'self' https://registry.npmjs.org https://pypi.org https://api.osv.dev; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"}})
+      'content-security-policy':"default-src 'self'; media-src https://raw.githubusercontent.com; connect-src 'self' https://registry.npmjs.org https://pypi.org https://api.osv.dev; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"}})
   }
 }
