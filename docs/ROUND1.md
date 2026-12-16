@@ -47,4 +47,4 @@ Before shared deployment, prioritize authenticated access and service identity, 
 
 ## Reproduce the comparison
 
-Run [the judge command](../README.md#one-command-for-judges) first. Use the [extended demo](../README.md#optional-extended-demo) for the version diff, simulated invented name and two offline hook traces. The [11-release comparison](REVIEW.md#eight-public-projects-eleven-releases) additionally checks GitHub manifest identities, HTTP responses, served hashes, signatures and audit linkage.
+Run `bash judge.sh --extended` first. Use the optional extended demo in the [README](https://github.com/ayushkumar2067-hub/packpahra) for the version diff, simulated invented name and two offline hook traces. The [11-release comparison](REVIEW.md) additionally checks GitHub manifest identities, HTTP responses, served hashes, signatures and audit linkage.

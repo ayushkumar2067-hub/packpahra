@@ -4,7 +4,7 @@
 
 **[Open the public dashboard](https://packpahra.opencormorant64.chatgpt.site/)** · No login, installation or Docker required.
 
-[Watch the narrated demo · 3:52](https://packpahra.opencormorant64.chatgpt.site/demo) · [Jump to the video chapters](#demo-video)
+[Watch the narrated demo · 3:52](https://packpahra.opencormorant64.chatgpt.site/demo)
 
 Under **Try a live example**, click any button to run a fresh registry and OSV check. No typing required.
 
@@ -18,11 +18,11 @@ The labels describe expected outcomes. Each click uses current data, so results 
 
 Select any of the six captured gateway results to inspect its evidence. **Export SBOM** downloads the session inventory. **Reset demo** clears live lookups and restores the six examples.
 
-Only check public packages. Your browser sends the name and version to npm or PyPI and OSV. Live results screen registry metadata and advisories, and hold unknown severities for review. They are unsigned and may differ from the captured examples. Use the [full judge workflow](#one-command-for-judges) for archive inspection, npm model scoring, sandbox tests, signing and install enforcement.
+Only check public packages. Your browser sends the name and version to npm or PyPI and OSV. Live results screen registry metadata and advisories, and hold unknown severities for review. They are unsigned and may differ from the captured examples. Use the **One command for judges** section below for archive inspection, npm model scoring, sandbox tests, signing and install enforcement.
 
 **A self-hosted security gate for npm archives and supported PyPI wheels requested by developers, CI and AI agents.**
 
-ActTrident AI Hackathon 2026 · Software Supply Chain Security & Policy Enforcement · [Round 1 proposal compared with the working build](#from-round-1-to-the-working-prototype)
+ActTrident AI Hackathon 2026 · Software Supply Chain Security & Policy Enforcement · [Round 1 proposal compared with the working build](docs/ROUND1.md)
 
 An install hook can run before anyone has read the source. PackPahra checks the exact release before handing over a tarball. Even a low-scoring package can be quarantined when a version diff finds a new recipient. The full gateway signs each decision with Ed25519 and ML-DSA-65.
 
@@ -99,7 +99,7 @@ We checked **11 npm releases from eight GitHub projects**. The gateway served ei
 
 Both signatures and the audit chain verified for all 11 decisions. These results apply to the exact releases tested. An allow means no policy rule stopped that download.
 
-[All 11 results and reproduction steps](docs/REVIEW.md#eight-public-projects-eleven-releases) · [Machine-readable evidence](docs/repository-checks.json)
+[All 11 results and reproduction steps](docs/REVIEW.md) · [Machine-readable evidence](docs/repository-checks.json)
 
 ## From Round 1 to the working prototype
 
@@ -268,7 +268,7 @@ bash ml/reproduce.sh
 docker compose -f docker-compose.yml -f tools.yml run --rm k6 run --quiet /bench/verdict_load.js
 ```
 
-To reproduce the [fixture evidence](docs/evidence.json), first complete the [optional extended demo](#optional-extended-demo), including the two offline hook traces. The six public releases in the judge command do not create these local fixture records.
+To reproduce the [fixture evidence](docs/evidence.json), first complete the **Optional extended demo** above, including the two offline hook traces. The six public releases in the judge command do not create these local fixture records.
 
 ```sh
 docker compose exec -T verdict python - < demo/evidence.py
