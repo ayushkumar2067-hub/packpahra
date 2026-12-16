@@ -1,6 +1,6 @@
 # PackPahra
 
-**A self-hosted security gate for npm installs requested by developers, CI and AI agents.**
+**A self-hosted security gate for npm archives and supported PyPI wheels requested by developers, CI and AI agents.**
 
 ActTrident AI Hackathon 2026 · Software Supply Chain Security & Policy Enforcement · [Round 1 proposal compared with the working build](#from-round-1-to-the-working-prototype)
 
@@ -33,6 +33,24 @@ Look for **PASS 3/3** and open the [dashboard](http://localhost:8000/dashboard).
 
 A mismatch or unavailable service returns a nonzero exit code. Live advisories can change. Check the terminal output before relying on a saved report from a previous run.
 
+### Check both registries and the sandbox
+
+For the expanded demo, use this command instead of the default run shown in the video.
+
+```sh
+bash judge.sh --extended
+```
+
+It runs the three npm checks, verifies three Python wheel downloads through the local index, tests a simulated missing-to-registered name transition and checks the hook restrictions in a disposable sandbox. Look for **PASS 6/6**. The live checks require access to PyPI and files.pythonhosted.org as well as the services above.
+
+| PyPI release | Gateway decision | What the check verifies |
+|---|---|---|
+| `idna==3.10` | Allow · HTTP 200 | The downloaded wheel matches the SHA-256 in the index and signed decision. |
+| `urllib3==1.26.4` | Quarantine · HTTP 403 | A high severity advisory holds the wheel for review. |
+| `Django==2.2.1` | Block · HTTP 403 | Critical advisories deny the download. |
+
+Both denials return JSON with a verdict ID. The script verifies both signatures, the audit chain and the mixed npm/PyPI inventory. [Recorded Python results](docs/wheel-checks.json) · [Live test script](demo/python_checks.py)
+
 ## Three live dashboard results
 
 We checked **11 npm releases from eight GitHub projects**. The gateway served eight, held two for review and blocked one. Each dashboard screenshot shows the signed audit entry. Select an image to read it at full size.
@@ -49,14 +67,14 @@ Both signatures and the audit chain verified for all 11 decisions. These results
 
 ## From Round 1 to the working prototype
 
-The Round 1 proposal asked how a team could check a dependency chosen by an AI coding agent before its install scripts run. The prototype enforces decisions for npm archives requested through the Go gateway. The CLI and MCP tools let developers and agents check a version first. Direct downloads and existing client caches can bypass the gateway.
+The Round 1 proposal asked how a team could check a dependency chosen by an AI coding agent before its install scripts run. The prototype enforces decisions for npm archives through the Go gateway and supported Python wheels through a local pip index. The CLI and MCP tools let developers and agents check a version first. Direct downloads and existing client caches can bypass the gateway.
 
 | Round 1 goal | What judges can verify today | Remaining work |
 |---|---|---|
-| Gate package installs | npm proxy, CLI with CI exit codes and two MCP tools | PyPI, a dedicated CI action and enforcement outside the configured registry |
-| Detect invented names and risky changes | A one-name demo watchlist, package age, name similarity, OSV advisories and version comparisons | Automated name collection, registry monitoring and reporting to OSV |
-| Explain the decision | XGBoost uses 13 inputs. The dashboard shows the five largest SHAP contributions and the rules that fired. | Reviewer feedback, real-world evaluation and local language-model explanations |
-| Inspect install hooks | A worker consumes NATS jobs and sends hooks to an offline Docker runner with strace. The original and follow-up verdicts stay linked. | gVisor, Falco and independently scaled worker pools |
+| Gate package installs | npm proxy, PyPI wheel index, CLI with CI exit codes and three MCP tools | Native wheels, source builds, a dedicated CI action and enforcement outside the configured registry |
+| Detect invented names and risky changes | MCP suggestion checks, persistent missing-name monitoring, OSV, npm release diffs and name similarity | Independent multi-model research, human review workflow and reporting to OSV |
+| Explain the decision | The npm XGBoost model uses 13 inputs. The dashboard shows the five largest SHAP contributions and the rules that fired. | Reviewer feedback, real-world evaluation and local language-model explanations |
+| Inspect install hooks | A worker consumes NATS jobs and sends hooks to an offline Docker runner with strace, a hook-specific seccomp filter and resource limits. The original and follow-up verdicts stay linked. | gVisor, Falco and independently scaled worker pools |
 | Prove what was checked | Ed25519 and ML-DSA-65 signatures, a hash chain, a Merkle root and a CycloneDX 1.6 inventory | Signing the entire SBOM, a separate cryptographic inventory and external audit checkpoints |
 
 **What the build adds beyond the core MVP.** The judge script compares real gateway responses with signed decisions. It checks the downloaded bytes on allow and the returned verdict ID on denial. The extended demo also shows the same package changing from allow to quarantine when a new recipient appears, plus a failed sandbox run that stays quarantined.
@@ -120,6 +138,9 @@ Expect `lodash@4.18.1 allow 200`, `lodash@4.17.21 quarantine 403` and `minimist@
 ```mermaid
 flowchart LR
   npm --> Gateway --> API
+  pip --> SimpleIndex --> API
+  SimpleIndex --> PyPI
+  API --> Watchlist --> PostgreSQL
   Gateway --> Verdaccio
   CLI --> API
   MCP --> API
@@ -153,6 +174,33 @@ Run `./packpahra check npm lodash@4.18.1` as a required step against the running
 | 3 | Quarantine, including pending sandbox review |
 | 4 | Block |
 
+## Python packages
+
+In the dashboard, enter `idna==3.10` for a Python wheel or `lodash@4.18.1` for npm. These commands check the signed decision and download an allowed wheel into a temporary folder in the verdict container. No package installation is needed.
+
+```sh
+./packpahra check pypi idna==3.10
+docker compose exec -T verdict python -m pip download --disable-pip-version-check --no-deps --no-cache-dir --only-binary=:all: --index-url http://localhost:8000/simple/ idna==3.10 -d /tmp/packpahra-demo
+```
+
+For a host pip client use `http://127.0.0.1:8000/simple/` as the sole index. Extra indexes, direct URLs and caches can bypass the gate. The example checks a single artifact with dependencies disabled. An ordinary resolver may choose another available version after a denial.
+
+The index supports Python 3 wheels tagged with ABI `none` and platform `any`. It omits yanked files and excludes source distributions and native wheels. The service verifies the exact file, inspects the ZIP in memory and applies OSV, release age, watchlist and wheel rules. Startup hooks and suspected executable files trigger review. The dashboard displays **Policy** for Python releases because the npm model has no Python training data. No Python package code runs during inspection. The dashboard inventory covers both registries. Lockfile export remains npm-only.
+
+## Missing agent suggestions
+
+MCP release checks automatically look up the public project name first. You can also check just a name and inspect the local watchlist.
+
+```sh
+./packpahra suggest pypi idna
+./packpahra suggest npm lodash
+curl -fsS http://127.0.0.1:8000/v1/suggestions
+```
+
+Only use public names. A confirmed project-level miss enters PostgreSQL and returns `missing`. A miss on a specific version, a timeout or a rate limit does not add a name. The monitor polls up to ten due names per minute, with at least 15 minutes between scheduled checks. A repeat suggestion rechecks immediately. A watched project that appears returns `appeared`. Both watch states give CLI exit 3. A `present` result establishes existence only.
+
+For a previously missing name, policy blocks releases younger than 30 days and holds older ones for review. A missing name can also be a typo. The observation alone cannot establish whether an AI invented it or whether a publisher is malicious. The tool observes submitted suggestions and never publishes packages or submits allegations to OSV.
+
 ## Agent integration
 
 Build the optional MCP server with `docker compose -f docker-compose.yml -f tools.yml build mcp`. Replace both paths with the absolute paths on your machine.
@@ -168,7 +216,7 @@ Build the optional MCP server with `docker compose -f docker-compose.yml -f tool
 }
 ```
 
-The stdio tools are check_package(ecosystem, name, version) and safe_install_command(name, version). The latter returns a reason for react-form-guard-pro@0.0.1. It only suggests a command on allow and never executes it.
+The stdio tools are `check_suggestion(ecosystem, name)`, `check_package(ecosystem, name, version)` and `safe_install_command(name, version)`. The first two take `npm` or `pypi`. The last suggests an npm command only after an allow and never executes it. A missing project has no signed artifact verdict because no archive exists.
 
 ## Validation and performance
 
@@ -182,7 +230,7 @@ docker compose exec -T verdict python - < demo/evidence.py
 docker compose -f docker-compose.yml -f tools.yml run --rm k6 run --quiet /bench/verdict_load.js
 ```
 
-All 68 local tests passed across Python (45), Go (5) and Rego (18). With 50 concurrent users repeatedly checking one warm release, API p95 was 12.78 ms. An earlier cold test of 20 releases measured 1.55 s p95. See [review and fixes](docs/REVIEW.md), [benchmarks](docs/BENCHMARKS.md) and [model evaluation](docs/EVALUATION.md).
+All 105 local tests passed across Python (78), Go (5) and Rego (22). With 50 concurrent users repeatedly checking one warm release, API p95 was 14.05 ms. An earlier cold test of 20 releases measured 1.55 s p95. See [review and fixes](docs/REVIEW.md), [benchmarks](docs/BENCHMARKS.md) and [model evaluation](docs/EVALUATION.md).
 
 The bootstrap model uses 228 assumed-benign installed npm dependencies, 120 simulated clean hooks for training and 400 synthetic risk patterns. Held-out metrics describe this sample only. Rebuild with `bash ml/rebuild.sh /absolute/path/to/node_modules /another/node_modules` using two trusted dependency trees. Results vary by inputs. Rebuild and restart after changes to policy or model.
 

@@ -18,3 +18,8 @@ test_critical if { action == "block" with input as {"advisories":[{"id":"a","sev
 test_advisory_high if { action == "quarantine" with input as {"advisories":[{"id":"a","severity":"HIGH"}]} }
 test_osv_down if { action == "quarantine" with input as {"osv_status":"osv_unavailable"} }
 test_native if { action == "quarantine" with input as {"implicit_native_build":true} }
+
+test_appeared if { action == "block" with input as {"previously_missing":true,"age_days":10} }
+test_older_appearance if { action == "quarantine" with input as {"previously_missing":true,"age_days":30} }
+test_wheel_startup if { action == "quarantine" with input as {"wheel_review":true,"age_days":60} }
+test_wheel_yanked if { action == "quarantine" with input as {"yanked":true,"age_days":60} }

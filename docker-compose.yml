@@ -19,7 +19,11 @@ services:
     cap_drop: [ALL]
     cap_add: [SETUID, SETGID, KILL]
     security_opt: ["no-new-privileges:true"]
-    tmpfs: ["/tmp:size=128m,nosuid,nodev,mode=1777"]
+    tmpfs: ["/tmp:size=128m,nosuid,nodev,noexec,mode=1777"]
+    ipc: none
+    ulimits:
+      core: 0
+      nofile: 256
     pids_limit: 64
     mem_limit: 512m
     cpus: 1
@@ -38,7 +42,7 @@ services:
       retries: 30
   opa:
     image: openpolicyagent/opa:1.4.2
-    command: ["run","--server","--addr=:8181","/policy"]
+    command: ["run","--server","--watch","--addr=:8181","/policy"]
     volumes: ["./policy:/policy:ro"]
   verdaccio:
     image: verdaccio/verdaccio:5

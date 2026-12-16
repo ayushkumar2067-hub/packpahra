@@ -31,3 +31,7 @@ With the queue, sandbox and revised model installed, the same 50-user, 30-second
 ## After the advisory policy review
 
 With 50 virtual users checking a cached `lodash@4.18.1` verdict for 30 seconds, all 162,478 checks passed with zero HTTP failures. k6 measured 5,410.56 requests/s, p50 8.59 ms, p95 12.78 ms and p99 23.45 ms. This measures one warm API path. Cold scans and sandbox jobs run separately.
+
+## After adding PyPI and the suggestion monitor
+
+With 50 virtual users for 30 seconds, 157,331 of 157,331 cached npm checks passed. Including the setup request, k6 measured 157,332 HTTP requests, zero failures, 5,243.27 requests/s, median 8.82 ms, p95 14.05 ms and p99 23.98 ms. This is the same repeated npm release workload. The Python wheel path performs fresh registry requests and is outside this latency measurement.

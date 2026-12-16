@@ -36,9 +36,28 @@ def verified(proof):
 
 
 @app.command()
+def suggest(ecosystem: str, name: str):
+    """Check a public agent suggestion. Confirmed missing names enter the watchlist."""
+    row = post("suggestions", dict(ecosystem=ecosystem, name=name))
+    typer.echo(f"{row['ecosystem']} {row['name']} {row['status']}")
+    if row["status"] in ("appeared", "missing"):
+        raise typer.Exit(3)
+
+
+@app.command()
 def check(ecosystem: str, package: str):
     """Exit successfully only for a verified allow of the requested release."""
-    name, _, version = package.rpartition("@")
+    ecosystem = ecosystem.lower()
+    name, _, version = package.rpartition("==" if ecosystem == "pypi" else "@")
+    if ecosystem == "pypi":
+        from packaging.utils import canonicalize_name
+        from packaging.version import Version
+
+        try:
+            name = canonicalize_name(name, validate=True)
+            version = str(Version(version))
+        except ValueError:
+            raise typer.BadParameter("Use an exact release, e.g. idna==3.10")
     if not name or not version or (name.startswith("@") and "/" not in name):
         raise typer.BadParameter(
             "Use a package with an exact version, e.g. lodash@4.18.1"
@@ -58,7 +77,12 @@ def check(ecosystem: str, package: str):
         v["action"].upper(),
         fg={"allow": "green", "block": "red", "quarantine": "yellow"}[v["action"]],
     )
-    print(f"{v['risk_score']:.3f}", v["verdict_id"], *v["reasons"], sep="\n")
+    print(
+        "Wheel policy" if ecosystem == "pypi" else f"{v['risk_score']:.3f}",
+        v["verdict_id"],
+        *v["reasons"],
+        sep="\n",
+    )
     if v["action"] != "allow":
         raise typer.Exit(3 if v["action"] == "quarantine" else 4)
 
@@ -100,7 +124,7 @@ def sbom(lockfile: str, output: str = typer.Option("-", "-o", "--output")):
 
         def lookup(name, version):
             row = db.execute(
-                "SELECT body FROM verdicts JOIN audit_entries USING(verdict_id) WHERE name=%s AND version=%s ORDER BY index DESC LIMIT 1",
+                "SELECT body FROM verdicts JOIN audit_entries USING(verdict_id) WHERE ecosystem='npm' AND name=%s AND version=%s ORDER BY index DESC LIMIT 1",
                 (name, version),
             ).fetchone()
             if row:

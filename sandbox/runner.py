@@ -1,6 +1,6 @@
 """One offline trace per container lifetime. The unprivileged child cannot access the spool."""
 
-import json, os, re, subprocess, time, tarfile, io, gzip
+import json, os, re, subprocess, time, tarfile, io, gzip, signal
 from pathlib import Path
 
 spool = Path("/spool")
@@ -65,10 +65,10 @@ def run(path):
                     "256",
                     "-e",
                     "trace=%file,%network,%process",
-                    "/bin/sh",
-                    "-c",
-                    'exec /bin/sh -c "$1" 2>/dev/null',
-                    "hook",
+                    "/usr/bin/python3",
+                    "-I",
+                    "-S",
+                    "/guard.py",
                     script,
                 ],
                 cwd=package,
@@ -79,17 +79,24 @@ def run(path):
                 user=65534,
                 group=65534,
                 extra_groups=[],
+                start_new_session=True,
             )
             while proc.poll() is None:
                 if (
                     time.monotonic() > deadline
                     or os.fstat(trace.fileno()).st_size > 8 * 1024**2
                 ):
-                    proc.kill()
+                    try:
+                        os.killpg(proc.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    proc.wait()
                     return dict(status="timeout", **signals)
                 time.sleep(0.03)
-        lines = Path("/tmp/trace").read_bytes()[: 8 * 1024**2].decode(errors="replace")
-        if "execve(" not in lines:
+        with open("/tmp/trace", "rb") as stream:
+            raw_trace = stream.read(8 * 1024**2 + 1)
+        lines = raw_trace.decode(errors="replace")
+        if len(raw_trace) >= 8 * 1024**2 or 'execve("/bin/sh"' not in lines:
             return dict(status="trace_failed", **signals)
         signals["sb_exec_shell"] |= 'execve("/bin/sh"' in lines
         signals["sb_secret_reads"] |= bool(
@@ -97,7 +104,9 @@ def run(path):
                 r"open(?:at)?\(.*(?:\.npmrc|\.ssh/|\.aws/|\.git-credentials)", lines
             )
         )
-        signals["sb_connect_attempts"] |= bool(re.search(r"connect\(.*AF_INET", lines))
+        signals["sb_connect_attempts"] |= bool(
+            re.search(r"(?:connect|socket)\(.*AF_INET", lines)
+        )
         if proc.returncode:
             return dict(status="failed", **signals)
     return dict(status="completed", **signals)

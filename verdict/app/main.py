@@ -6,15 +6,15 @@ from hashlib import sha256, sha512
 from pathlib import Path
 from typing import Literal
 from uuid import UUID, uuid4
-import json, asyncio, os, tarfile, zlib
-from . import queue
+import re, json, asyncio, os, tarfile, zlib
+from . import queue, watch, pypi
 import threading
 import time
 import psycopg, redis, httpx
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from . import audit, intel
 from .signer import Signer
 from .scoring import score
@@ -28,13 +28,16 @@ revision = sha256(Path("/models/xgb.json").read_bytes()).hexdigest()
 async def lifespan(app):
     with psycopg.connect() as db:
         db.execute(Path("app/schema.sql").read_text())
+        watch.load(db)
     app.state.signer = Signer()
+    monitor = asyncio.create_task(watch.monitor())
     task = asyncio.create_task(queue.serve(finalize))
     try:
         yield
     finally:
         task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
+        monitor.cancel()
+        await asyncio.gather(task, monitor, return_exceptions=True)
 
 
 app = FastAPI(title="PackPahra", lifespan=lifespan)
@@ -46,7 +49,7 @@ def upstream_failure(request, exc):
     if (
         isinstance(exc, httpx.HTTPStatusError)
         and exc.response.status_code == 404
-        and exc.request.url.host == httpx.URL(intel.registry).host
+        and exc.request.url.host in (httpx.URL(intel.registry).host, "pypi.org")
     ):
         return JSONResponse(
             {"detail": "Release or comparison archive not found"}, status_code=404
@@ -86,18 +89,94 @@ def cache_key(n, v, digest):
         intel.hallucinated,
         intel.popular,
         intel.ages,
+        ("npm", n) in watch.watched,
     ]
     fingerprint = sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
     return f"verdict:npm:{n}@{v}:{digest}:{policy}:{revision}:{fingerprint}"
 
 
 class Request(BaseModel):
-    ecosystem: Literal["npm"] = "npm"
-    name: str = Field(
-        pattern=r"^(@[a-z0-9._-]+/)?[a-z0-9_][a-z0-9._-]*$", max_length=214
-    )
-    version: str = Field(pattern=intel.VERSION, max_length=128)
+    ecosystem: Literal["npm", "pypi"] = "npm"
+    name: str = Field(max_length=214)
+    version: str = Field(max_length=128)
     client: str | None = None
+
+    @model_validator(mode="after")
+    def validate_release(self):
+        try:
+            self.name = watch.normalize(self.ecosystem, self.name)
+        except HTTPException as exc:
+            raise ValueError(exc.detail) from exc
+        if self.ecosystem == "pypi":
+            self.version = pypi.version(self.version)
+        elif not re.fullmatch(intel.VERSION, self.version):
+            raise ValueError("Invalid npm version")
+        return self
+
+
+@app.post("/v1/suggestions")
+def suggest(req: watch.Suggestion):
+    return watch.check(req)
+
+
+@app.get("/v1/suggestions")
+def suggestions():
+    return watch.listing()
+
+
+@app.get("/simple/{name}/")
+def simple(name: str):
+    try:
+        return Response(
+            pypi.index(name),
+            media_type="text/html",
+            headers={"Cache-Control": "no-store"},
+        )
+    except pypi.INVALID as exc:
+        raise HTTPException(502, "Invalid PyPI index") from exc
+
+
+wheel_slots = threading.BoundedSemaphore(2)
+
+
+def assess_wheel(name, version, filename=None):
+    if not wheel_slots.acquire(timeout=10):
+        raise HTTPException(503, "Wheel workers busy")
+    try:
+        name = watch.normalize("pypi", name)
+        version = pypi.version(version)
+        blob, f = pypi.fetch(name, version, filename)
+        digest = sha256(blob).hexdigest()
+        doc = decide(name, version, digest, None, f)
+        return blob, doc
+    except pypi.INVALID as exc:
+        raise HTTPException(422, "Invalid PyPI release or wheel") from exc
+    finally:
+        wheel_slots.release()
+
+
+@app.get("/wheels/{name}/{version}/{filename}")
+def wheel(name: str, version: str, filename: str):
+    blob, doc = assess_wheel(name, version, filename)
+    headers = {"X-PackPahra-Verdict": doc["verdict_id"], "Cache-Control": "no-store"}
+    if doc["action"] != "allow":
+        return JSONResponse(
+            {
+                "action": doc["action"],
+                "reasons": doc["reasons"],
+                "verdict_id": doc["verdict_id"],
+            },
+            403,
+            headers=headers,
+        )
+    if (
+        doc["ecosystem"] != "pypi"
+        or doc["filename"] != filename
+        or doc["tarball_sha256"] != sha256(blob).hexdigest()
+        or not all(app.state.signer.verify(doc).values())
+    ):
+        raise HTTPException(503, "Invalid wheel verdict")
+    return Response(blob, media_type="application/octet-stream", headers=headers)
 
 
 @app.get("/healthz")
@@ -151,6 +230,8 @@ def verify(body: dict):
 
 @app.post("/v1/features")
 def features(req: Request):
+    if req.ecosystem == "pypi":
+        raise HTTPException(422, "The feature model only supports npm")
     return analyze_release(
         req.name, req.version, download_release(req.name, req.version)
     )
@@ -164,9 +245,17 @@ hot = {}
 
 @app.post("/v1/verdicts")
 def judge(req: Request):
-    identity = (req.name, req.version)
-    stripe = hash(identity) % len(locks)
+    if req.client == "mcp":
+        status = watch.check(watch.Suggestion(ecosystem=req.ecosystem, name=req.name))
+        if status["status"] == "missing":
+            raise HTTPException(
+                404, "Project not found. Added to the local suggestion watchlist."
+            )
+    if req.ecosystem == "pypi":
+        return assess_wheel(req.name, req.version)[1]
+    stripe = hash((req.name, req.version)) % len(locks)
     with locks[stripe]:
+        identity = (req.name, req.version, ("npm", req.name) in watch.watched)
         previous = hot.get(stripe)
         if previous and previous[0] == identity and previous[1] > time.monotonic():
             return Response(
@@ -242,7 +331,9 @@ def finalize(parent, result):
 
 
 def decide(n, v, digest, key, f, parent=None, result=None):
-    risk, top = score(f)
+    eco = f.get("ecosystem", "npm")
+    missing = (eco, n) in watch.watched
+    risk, top = score(f) if eco == "npm" else (None, [])
     inputs = {
         k: f[k]
         for k in (
@@ -258,6 +349,11 @@ def decide(n, v, digest, key, f, parent=None, result=None):
             "new_email_addresses",
         )
     }
+    inputs.update(
+        previously_missing=missing,
+        wheel_review=f.get("wheel_review", False),
+        yanked=f.get("yanked", False),
+    )
     needs_trace = not parent and f["has_install_script"]
     if parent:
         if result.get("status") == "completed" and not (
@@ -295,7 +391,9 @@ def decide(n, v, digest, key, f, parent=None, result=None):
 
     verdict = dict(
         verdict_id=str(uuid4()),
-        ecosystem="npm",
+        ecosystem=eco,
+        previously_missing=missing,
+        filename=f.get("filename"),
         name=n,
         version=v,
         tarball_sha256=digest,
@@ -304,13 +402,13 @@ def decide(n, v, digest, key, f, parent=None, result=None):
         reasons=reasons,
         top_features=top,
         explanation=explanation,
-        tiers_run=[0, 1, 2] + ([3] if parent else []),
+        tiers_run=[1, 2] if eco == "pypi" else [0, 1, 2] + ([3] if parent else []),
         tarball_sha512=f["sha512"],
         crypto_indicators=f.get("crypto_indicators", []),
         parent_verdict_id=parent,
         sandbox=trace,
         policy_version=policy,
-        model_version=revision,
+        model_version=revision if eco == "npm" else None,
         osv_status=f["osv_status"],
         advisories=f["advisories"],
         implicit_native_build=f["implicit_native_build"],
@@ -322,7 +420,7 @@ def decide(n, v, digest, key, f, parent=None, result=None):
     doc = audit.append(
         app.state.signer.sign(verdict), job=(key, f) if pending else None, parent=parent
     )
-    if doc["action"] in ("allow", "block"):
+    if key is not None and doc["action"] in ("allow", "block"):
         cache.setex(key, 300, json.dumps(doc))
     return doc
 
@@ -347,7 +445,7 @@ def inventory():
     rows = audit.recent(100)
     releases = {}
     for doc in rows:
-        key = (doc["name"], doc["version"])
+        key = (doc["ecosystem"], doc["name"], doc["version"], doc.get("filename"))
         if key in releases or not doc.get("tarball_sha512"):
             continue
         if not all(app.state.signer.verify(doc).values()):
@@ -355,20 +453,28 @@ def inventory():
         releases[key] = doc
     if audit.check() is not None:
         raise HTTPException(409, "Audit chain verification failed")
-    lock = {
-        "lockfileVersion": 3,
-        "packages": {
-            str(i): dict(
-                name=n,
-                version=v,
-                integrity="sha512-"
-                + base64.b64encode(bytes.fromhex(d["tarball_sha512"])).decode(),
+    data = build({"lockfileVersion": 3, "packages": {}}, None)
+    for (eco, n, v, filename), doc in releases.items():
+        item = dict(
+            name=n,
+            version=v,
+            integrity="sha512-"
+            + base64.b64encode(bytes.fromhex(doc["tarball_sha512"])).decode(),
+        )
+        component = build(
+            {"lockfileVersion": 3, "packages": {"item": item}}, lambda *_: doc
+        )["components"][0]
+        if eco == "pypi":
+            from urllib.parse import quote
+
+            component["purl"] = f"pkg:pypi/{n}@{quote(v, safe='')}"
+            component["bom-ref"] = doc["verdict_id"]
+            component["properties"].append(
+                {"name": "packpahra:filename", "value": filename}
             )
-            for i, ((n, v), d) in enumerate(releases.items())
-        },
-    }
+        data["components"].append(component)
     return Response(
-        json.dumps(build(lock, lambda n, v: releases[n, v]), indent=2),
+        json.dumps(data, indent=2),
         media_type="application/json",
         headers={
             "Content-Disposition": "attachment; filename=packpahra-reviewed.cdx.json"

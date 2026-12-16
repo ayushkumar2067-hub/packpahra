@@ -24,7 +24,7 @@
 </svg>
 <header><nav class="wrap" aria-label="Workspace">
 <svg class="brand" aria-hidden="true" viewBox="0 0 36 40"><path d="M18 2 33 8V19Q32 29 18 37 4 29 3 19V8Z"/><path d="m10 14 8-4 8 4v9l-8 4-8-4zm0 0 8 4 8-4m-8 4v9"/></svg>
-<strong>PackPahra</strong><span class="workspace">npm registry</span>
+<strong>PackPahra</strong><span class="workspace">npm + PyPI</span>
 <span id="status" role="status">Connecting…</span>
 <a class="control" href="/v1/inventory" download title="Export recent reviewed releases as CycloneDX 1.6"><svg aria-hidden="true"><use href="#download"/></svg>Export SBOM</a>
 </nav></header>
@@ -32,8 +32,8 @@
 <div class="heading"><div><h1>Package verdicts</h1><p id="summary">Reading the audit log…</p></div>
 <button id="refresh"><svg aria-hidden="true"><use href="#reload"/></svg>Refresh</button></div>
 <form id="check" novalidate>
-<label for="spec"><svg aria-hidden="true"><use href="#cube"/></svg><span>Check npm release</span></label>
-<input id="spec" name="package" aria-label="Check npm release" spellcheck="false" autocomplete="off" autocapitalize="none" required placeholder="e.g. lodash@4.18.1…" aria-describedby="feedback">
+<label for="spec"><svg aria-hidden="true"><use href="#cube"/></svg><span>Check release</span></label>
+<input id="spec" name="package" aria-label="Check release" spellcheck="false" autocomplete="off" autocapitalize="none" required placeholder="lodash@4.18.1 or idna==3.10" aria-describedby="feedback">
 <button id="submit" class="primary">Check package<svg aria-hidden="true"><use href="#arrow"/></svg></button>
 </form>
 <output id="feedback" aria-live="polite"></output>

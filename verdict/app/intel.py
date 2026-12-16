@@ -33,14 +33,14 @@ def tarball(n, v):
     return fetch(f"{registry}/{n}/-/{n.split('/')[-1]}-{v}.tgz")
 
 
-def osv(n, v):
+def osv(n, v, ecosystem="npm"):
     """Preserve advisory IDs, including MAL aliases. Never treat broken data as clean."""
     if os.getenv("OSV_ENABLED", "true").lower() != "true":
         return [], "disabled"
     try:
         res = client.post(
             "https://api.osv.dev/v1/query",
-            json={"package": {"name": n, "ecosystem": "npm"}, "version": v},
+            json={"package": {"name": n, "ecosystem": ecosystem}, "version": v},
             timeout=5,
         )
         res.raise_for_status()

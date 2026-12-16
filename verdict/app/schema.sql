@@ -20,3 +20,9 @@ CREATE TABLE IF NOT EXISTS sandbox_jobs (
  features JSONB NOT NULL, sent_at TIMESTAMPTZ, final_id UUID REFERENCES verdicts
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_pending ON sandbox_jobs(cache_key) WHERE final_id IS NULL;
+CREATE TABLE IF NOT EXISTS missing_suggestions (
+ ecosystem TEXT NOT NULL, name TEXT NOT NULL, first_missing TIMESTAMPTZ NOT NULL DEFAULT now(),
+ checked_at TIMESTAMPTZ NOT NULL DEFAULT now(), appeared_at TIMESTAMPTZ,
+ PRIMARY KEY(ecosystem,name)
+);
+ALTER TABLE verdicts ALTER COLUMN risk_score DROP NOT NULL;

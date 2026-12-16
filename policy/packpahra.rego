@@ -43,3 +43,15 @@ hold contains sprintf("high severity OSV advisory %s", [a.id]) if {
 }
 hold contains "OSV check unavailable" if input.osv_status == "osv_unavailable"
 hold contains "implicit native build requires manual review" if input.implicit_native_build
+
+deny contains "previously missing agent suggestion appeared as a new release" if {
+ input.previously_missing
+ is_number(input.age_days)
+ input.age_days < 30
+}
+hold contains "previously missing agent suggestion requires review" if {
+ input.previously_missing
+ input.age_days >= 30
+}
+hold contains "wheel contains startup hooks or executable payloads requiring review" if input.wheel_review
+hold contains "release withdrawn by PyPI publisher" if input.yanked

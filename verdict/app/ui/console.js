@@ -1,5 +1,6 @@
 'use strict';
 const el = id => document.getElementById(id);
+const releaseName=v=>v.ecosystem==='pypi'?v.name+'=='+v.version:v.name+'@'+v.version;
 const actions = ['allow','quarantine','block'];
 const labels = {allow:'Allow', quarantine:'Quarantine', block:'Block'};
 const time = new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
@@ -29,7 +30,7 @@ async function api(path,body) {
   } : {});
   if(response.status===404) throw new Error('Release or comparison archive not found.');
   if(!response.ok) throw new Error(response.status===422 ?
-    'Enter an exact release, such as lodash@4.18.1.' :
+    'Enter an exact release, such as lodash@4.18.1 or idna==3.10.' :
     'Couldn’t retrieve this release. Check the name, version and registry connection.');
   return response.json();
 }
@@ -73,7 +74,7 @@ function overview(audit) {
   for(const v of [...data].reverse()) {
     const tick=add(strip,'i','',v.action);
     tick.setAttribute('aria-hidden','true');
-    tick.title='#'+v.audit.index+' · '+v.name+'@'+v.version+' · '+labels[v.action];
+    tick.title='#'+v.audit.index+' · '+releaseName(v)+' · '+labels[v.action];
   }
   if(!data.length) add(strip,'small','No decisions yet');
   el('root').textContent=audit.root || 'No entries yet';
@@ -106,16 +107,16 @@ async function load(preferred,focus=false) {
 
 function render(preferred,focus=false) {
   const rows=el('rows'), action=el('filter').value, term=el('search').value.trim().toLowerCase();
-  const list=data.filter(v=>(!action||v.action===action)&&(v.name+'@'+v.version).toLowerCase().includes(term));
+  const list=data.filter(v=>(!action||v.action===action)&&(releaseName(v)).toLowerCase().includes(term));
   const fragment=document.createDocumentFragment();
   let match;
   for(const v of list) {
     const tr=add(fragment,'tr');
     const btn=add(add(tr,'td'),'button',v.name,'package');
-    add(btn,'small',v.version);
-    btn.setAttribute('aria-label','Inspect '+v.name+'@'+v.version+' entry '+v.audit.index);
+    add(btn,'small',(v.ecosystem==='pypi'?'PyPI · ':'')+v.version);
+    btn.setAttribute('aria-label','Inspect '+releaseName(v)+' entry '+v.audit.index);
     badge(add(tr,'td'),v.action);
-    add(tr,'td',(100*v.risk_score).toFixed(1)+'%','risk');
+    add(tr,'td',v.risk_score==null?'Policy':(100*v.risk_score).toFixed(1)+'%','risk');
     const date=new Date(v.created_at);
     const stamp=add(tr,'td',time.format(date));
     stamp.title=date.toLocaleString();
@@ -127,7 +128,7 @@ function render(preferred,focus=false) {
   el('count').textContent=list.length+' of '+data.length+' decisions';
   el('clear').hidden=!action&&!term;
   el('empty').hidden=list.length>0;
-  el('empty').textContent=data.length?'No matching releases. Try a different name or action.':'Check an npm release to create the first verdict.';
+  el('empty').textContent=data.length?'No matching releases. Try a different name or action.':'Check a release to create the first verdict.';
   el('scroll').scrollTop=0;
   if(preferred || list.length) {
     inspect(preferred||list[0],preferred?match:rows.firstChild,focus);
@@ -152,7 +153,9 @@ function inspect(v,tr,focus) {
   add(meta,'span','Audit entry #'+v.audit.index);
   badge(meta,v.action);
   const title=add(panel,'h2',v.name);
-  add(title,'small','@'+v.version);
+  add(title,'small',(v.ecosystem==='pypi'?'==':'@')+v.version);
+  if(v.filename) add(panel,'code',v.filename);
+  if(v.previously_missing) add(panel,'p','Previously missing agent suggestion');
   const reason=v.explanation.trim().replace(/\. ([a-z])/g,(_,letter)=>". "+letter.toUpperCase());
   add(panel,'p',reason[0].toUpperCase()+reason.slice(1)+(/[.!?]$/.test(reason)?'':'.'));
   add(panel,'small','OSV · '+v.osv_status.replaceAll('_',' ')+(v.simulated_age?' · Simulated demo age':''));
@@ -194,6 +197,9 @@ function inspect(v,tr,focus) {
       finally { btn.disabled=false; }
     };
   }
+  if(v.ecosystem==='pypi') {
+    add(panel,'small','PyPI wheel policy only. The npm model does not score Python packages.');
+  } else {
   add(panel,'h3','Model signals · SHAP');
   const max=Math.max(.001,...v.top_features.map(f=>Math.abs(f.shap)));
   for(const f of v.top_features) {
@@ -203,7 +209,8 @@ function inspect(v,tr,focus) {
     add(row,'code',(f.shap>0?'+':'')+f.shap.toFixed(3));
   }
   add(panel,'small','Positive values raise the model score. Policy determines the action.');
-  for(const [label,value] of [['Tarball SHA-256',v.tarball_sha256],['Verdict ID',v.verdict_id]]) {
+  }
+  for(const [label,value] of [[v.filename?'Wheel SHA-256':'Tarball SHA-256',v.tarball_sha256],['Verdict ID',v.verdict_id]]) {
     copyButton(add(panel,'h3',label,'between'),label,value);
     add(panel,'code',value);
   }
@@ -233,9 +240,9 @@ function filter() { message('');render(); }
 el('check').onsubmit=async e=>{
   e.preventDefault();
   if(el('submit').disabled) return;
-  const input=el('spec'),spec=input.value.trim(),at=spec.lastIndexOf('@');
+  const input=el('spec'),spec=input.value.trim(),sep=spec.includes('==')?'==':'@',at=spec.lastIndexOf(sep);
   input.removeAttribute('aria-invalid');
-  if(at<1 || at===spec.length-1) {
+  if(at<1 || at+sep.length>=spec.length) {
     input.setAttribute('aria-invalid','true');
     message('Enter a package and exact version, such as lodash@4.18.1.',true);
     input.focus();return;
@@ -245,7 +252,7 @@ el('check').onsubmit=async e=>{
   el('submit').textContent='Checking…';
   message('Checking '+spec+'…');
   try {
-    const v=await api('verdicts',{name:spec.slice(0,at),version:spec.slice(at+1),client:'dashboard'});
+    const v=await api('verdicts',{ecosystem:sep==='=='?'pypi':'npm',name:spec.slice(0,at),version:spec.slice(at+sep.length),client:'dashboard'});
     clearInputs();
     message(spec+' · '+labels[v.action]+' · '+v.explanation);
     await load(v,true);
