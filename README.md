@@ -6,6 +6,20 @@ An install hook can run before anyone has read the source. PackPahra checks the 
 
 [96-second walkthrough](docs/PackPahra.mp4) · [Architecture](docs/ARCHITECTURE.md) · [Test evidence](docs/evidence.json) · [Sample SBOM](docs/example.cdx.json) · [AI disclosure](docs/AI_USAGE.md)
 
+## One command for judges
+
+Start Docker with Compose v2 or later. From the cloned repository root, run this in Bash.
+
+```sh
+bash judge.sh
+```
+
+The command builds and starts all nine services, waits for readiness and checks the three releases below. It uses Compose defaults on a fresh clone. No host Node.js, npm, Python or manual setup is needed for these checks. Keep ports 4873, 8000 and 8081 free and allow internet access for the build, GitHub, npm and OSV.
+
+Look for **PASS 3/3** and open the [dashboard](http://localhost:8000/dashboard). Select a release to inspect its signed verdict. The command writes `screenshot-checks.json` on success and leaves the stack running. Rerun the same command to check again. Stop with `docker compose down`.
+
+A mismatch or unavailable service returns a nonzero exit code. Live advisories can change. Check the terminal output before relying on a saved report from a previous run.
+
 ## Three live dashboard results
 
 We checked **11 npm releases from eight GitHub projects**. The gateway served eight, held two for review and blocked one. Each dashboard screenshot shows the signed audit entry. Select an image to read it at full size.
@@ -26,7 +40,7 @@ Adwitya Xavier Majhi, Ayush Kumar and Sashanth S R developed the original PackPa
 
 We used OpenAI Codex extensively to implement the design, generate fixtures and tests, train and evaluate the prototype model, debug the services, run benchmarks, and prepare documentation and the video. XGBoost scores releases at runtime. OPA makes the policy decision. [Detailed disclosure](docs/AI_USAGE.md)
 
-## Run the demo
+## Optional extended demo
 
 Use Git, Bash, curl 7.71+, Docker Desktop with Compose v2 or later, Node.js 20+ and npm. Start Docker and make sure local ports 4873, 8000 and 8081 are free. The build and live checks need internet access. On Apple Silicon, Docker Desktop may use amd64 emulation for OPA.
 
@@ -37,12 +51,17 @@ git clone https://github.com/ayushkumar2067-hub/packpahra.git
 cd packpahra
 ```
 
-Run the setup once per fresh clone. The health check retries while the API starts.
+If you already ran `bash judge.sh`, skip this setup block and continue with the seed script. For manual setup, the health check retries while the API starts.
 
 ```sh
-cp .env.example .env
+[ -f .env ] || cp .env.example .env
 docker compose up -d --build
 curl -fsS --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/healthz
+```
+
+Seed local fixtures, exercise the sandbox and export a CycloneDX inventory.
+
+```sh
 bash demo/seed.sh
 bash demo/run_demo.sh
 docker compose exec -T verdict python - < demo/sandbox_test.py
@@ -64,7 +83,7 @@ Seed scripts publish only to local Verdaccio on port 4873. The original four sce
 
 ### Reproduce the three screenshots
 
-After setup, run the following from the repository root with the default OSV setting. The check reads tagged GitHub manifests, requests each release through the gateway and verifies both signatures and the audit chain. It prints each decision and saves the full results locally.
+`bash judge.sh` already runs this check. To repeat just the verification against a running stack with OSV enabled, use the following command. It reads tagged GitHub manifests, requests each release through the gateway and verifies both signatures and the audit chain.
 
 ```sh
 docker compose exec -T verdict python - --screenshots < demo/repository_checks.py > screenshot-checks.json
