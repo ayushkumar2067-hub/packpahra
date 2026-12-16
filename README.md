@@ -123,7 +123,7 @@ The Round 1 proposal asked how a team could check a dependency chosen by an AI c
 
 Adwitya Xavier Majhi, Ayush Kumar and Sashanth S R developed the original PackPahra concept, selected the problem and designed the approach presented in the project brief. Our design brings install-time enforcement, agent checks, release comparisons and independently checkable signatures into one workflow.
 
-We used OpenAI Codex extensively to implement the design, generate fixtures and tests, train and evaluate the prototype model, debug the services, run benchmarks, and prepare documentation and the video. XGBoost scores releases at runtime. OPA makes the policy decision. [Detailed disclosure](docs/AI_USAGE.md)
+We used OpenAI Codex extensively to implement the design, generate fixtures and tests, train and evaluate the prototype model, debug the services, run benchmarks, and prepare documentation and the video. Claude Code later refreshed the dashboard theme, accessibility and keyboard navigation, and reviewed this README. XGBoost scores releases at runtime. OPA makes the policy decision. [Detailed disclosure](docs/AI_USAGE.md)
 
 ## Optional extended demo
 
@@ -188,7 +188,7 @@ flowchart LR
   OPA --> Signer --> PostgreSQL
 ```
 
-Use the [API explorer](http://localhost:8000/docs) to inspect requests. The gateway on port 8081 refuses blocked, quarantined and unavailable decisions. It checks the actual archive against the signed SHA-256 before serving it. The dashboard exports a CycloneDX inventory of recent reviewed releases. For a specific application, use the lockfile CLI instead.
+Use the [API explorer](http://localhost:8000/docs) to inspect requests. In the full gateway, a critical or malicious OSV advisory blocks a release and a high-severity advisory holds it for review. Moderate, low and unlabeled advisories appear in the signed verdict but do not stop the download on their own. The public dashboard is stricter here and holds unlabeled advisories for review. The gateway on port 8081 refuses blocked, quarantined and unavailable decisions. It checks the actual archive against the signed SHA-256 before serving it. The dashboard exports a CycloneDX inventory of recent reviewed releases. For a specific application, use the lockfile CLI instead.
 
 ```sh
 ./packpahra check npm lodash@4.18.1
@@ -288,4 +288,6 @@ Stop with `docker compose down`. Preserve the named volumes to retain keys, queu
 
 ### Local dashboard shortcuts
 
-Select an action total to filter the table. Press `/` to search by package or version, then use Tab and Enter to inspect a release. The history strip shows the latest 100 decisions in chronological order. The selected record shows signature verification, sandbox results and each model signal’s direction. The audit root and identifiers have copy controls.
+Select an action total to filter the table. Press `/` to search by package or version. In the list, use the up and down arrow keys to move the selection, Enter to move focus to the selected record and Escape to return to the list. The search term and action filter stay in the address bar, so a filtered view survives a reload and can be shared, for example `http://localhost:8000/dashboard?action=block`. On a phone the record opens below the list, with **Back to list** at the top. The history strip shows the latest 100 decisions in chronological order. The selected record shows signature verification, sandbox results and each model signal’s direction. The audit root and identifiers have copy controls.
+
+The interface uses a dark charcoal theme with an emerald accent. Green, amber and red always mean allow, quarantine and block. All text meets the WCAG AA contrast level, and most of it exceeds 7:1. Controls are at least 44 px tall and the layout honours reduced-motion settings.

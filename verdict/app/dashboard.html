@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10151d">
+<meta name="theme-color" content="#10100f">
+<meta name="description" content="Signed allow, quarantine and block decisions for npm and PyPI releases checked by PackPahra.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 40'%3E%3Cpath d='M18 2 33 8V19Q32 29 18 37 4 29 3 19V8Z' fill='%2310100f' stroke='%233fe0a2' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E">
 <title>Package verdicts · PackPahra</title>
 <link rel="stylesheet" href="/ui/console.css">
 <script defer src="/ui/console.js"></script>
@@ -21,16 +23,17 @@
 <symbol id="quarantine" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
 <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
 <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Zm-4 9 3 3 5-5"/></symbol>
+<symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
 </svg>
 <header><nav class="wrap" aria-label="Workspace">
-<svg class="brand" aria-hidden="true" viewBox="0 0 36 40"><path d="M18 2 33 8V19Q32 29 18 37 4 29 3 19V8Z"/><path d="m10 14 8-4 8 4v9l-8 4-8-4zm0 0 8 4 8-4m-8 4v9"/></svg>
-<strong>PackPahra</strong><span class="workspace">npm + PyPI</span>
+<svg class="brand" aria-hidden="true" viewBox="0 0 36 40"><defs><linearGradient id="brand-ink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7af3c6"/><stop offset=".6" stop-color="#3fe0a2"/><stop offset="1" stop-color="#fbbf4a"/></linearGradient></defs><path stroke="url(#brand-ink)" d="M18 2 33 8V19Q32 29 18 37 4 29 3 19V8Z"/><path stroke="url(#brand-ink)" d="m10 14 8-4 8 4v9l-8 4-8-4zm0 0 8 4 8-4m-8 4v9"/></svg>
+<strong translate="no">PackPahra</strong><span class="workspace">npm + PyPI</span>
 <span id="status" role="status">Connecting…</span>
 <a class="control" href="/v1/inventory" download title="Export recent reviewed releases as CycloneDX 1.6"><svg aria-hidden="true"><use href="#download"/></svg>Export SBOM</a>
 </nav></header>
 <main class="wrap" id="main">
 <div class="heading"><div><h1>Package verdicts</h1><p id="summary">Reading the audit log…</p></div>
-<button id="refresh"><svg aria-hidden="true"><use href="#reload"/></svg>Refresh</button></div>
+<button id="refresh" type="button" data-tip="Refresh the audit log"><svg aria-hidden="true"><use href="#reload"/></svg>Refresh</button></div>
 <form id="check" novalidate>
 <label for="spec"><svg aria-hidden="true"><use href="#cube"/></svg><span>Check release</span></label>
 <input id="spec" name="package" aria-label="Check release" spellcheck="false" autocomplete="off" autocapitalize="none" required placeholder="lodash@4.18.1 or idna==3.10" aria-describedby="feedback">
@@ -49,13 +52,13 @@
 <select id="filter" aria-label="Decision" name="decision"><option value="">All actions</option><option value="allow">Allow</option><option value="quarantine">Quarantine</option><option value="block">Block</option></select>
 </div>
 <div class="scroll" id="scroll">
-<table><thead><tr><th scope="col">Package</th><th scope="col">Action</th><th scope="col">Risk</th><th scope="col">Time</th></tr></thead><tbody id="rows"></tbody></table>
+<table><thead><tr><th scope="col">Package</th><th scope="col">Action</th><th scope="col">Risk</th><th scope="col" class="when">Time</th><th scope="col" class="go"><span class="sr">Details</span></th></tr></thead><tbody id="rows"></tbody></table>
 <div id="empty" hidden></div>
 </div>
-<footer><span id="count" aria-live="polite"></span><button id="clear" hidden>Clear filters</button></footer>
+<footer><span id="count" aria-live="polite"></span><span class="hint">Use <kbd>↑</kbd>&nbsp;<kbd>↓</kbd> to move, <kbd>Enter</kbd> to open</span><button id="clear" type="button" hidden>Clear filters</button></footer>
 </section>
 <aside id="detail" tabindex="-1" aria-label="Selected verdict">Select a release to inspect the decision.</aside>
 </div>
-<div class="root"><svg aria-hidden="true"><use href="#shield"/></svg><span>Merkle root</span><code id="root">Waiting for audit data…</code></div>
+<div class="root"><svg aria-hidden="true"><use href="#shield"/></svg><span>Merkle root</span><code id="root" translate="no">Waiting for audit data…</code></div>
 </main>
 </body></html>

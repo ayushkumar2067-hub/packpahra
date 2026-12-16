@@ -4,7 +4,25 @@ const releaseName=v=>v.ecosystem==='pypi'?v.name+'=='+v.version:v.name+'@'+v.ver
 const actions = ['allow','quarantine','block'];
 const labels = {allow:'Allow', quarantine:'Quarantine', block:'Block'};
 const time = new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+const percent = new Intl.NumberFormat(undefined,{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1});
+const count = new Intl.NumberFormat();
+const narrow = () => matchMedia('(max-width:900px)').matches;
 let data = [], sequence = 0, inspection = 0;
+
+// Keep the search and action filter in the address bar so a filtered view can be shared or reloaded.
+function syncURL() {
+  const params=new URLSearchParams(location.search);
+  for(const [key,value] of [['q',el('search').value.trim()],['action',el('filter').value]]) {
+    if(value) params.set(key,value); else params.delete(key);
+  }
+  const query=params.toString();
+  history.replaceState(history.state,'',location.pathname+(query?'?'+query:'')+location.hash);
+}
+function restoreURL() {
+  const params=new URLSearchParams(location.search);
+  el('search').value=(params.get('q')||'').slice(0,214);
+  el('filter').value=actions.includes(params.get('action'))?params.get('action'):'';
+}
 
 function add(parent,tag,text='',style='') {
   const node = document.createElement(tag);
@@ -28,7 +46,7 @@ async function api(path,body) {
   const response=await fetch('/v1/'+path,body ? {
     method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
   } : {});
-  if(response.status===404) throw new Error('Release or comparison archive not found.');
+  if(response.status===404) throw new Error('Release or comparison archive not found. Check the name and exact version, then try again.');
   if(!response.ok) throw new Error(response.status===422 ?
     'Enter an exact release, such as lodash@4.18.1 or idna==3.10.' :
     'Couldn’t retrieve this release. Check the name, version and registry connection.');
@@ -60,7 +78,9 @@ function overview(audit) {
     const button=add(el('cards'),'button','','stat '+action);
     const label=add(button,'span',labels[action],'stat-label');
     icon(label,action);
-    add(button,'strong',String(total));
+    add(button,'strong',count.format(total));
+    button.type='button';
+    button.setAttribute('aria-label',labels[action]+', '+count.format(total)+' decisions. Filter the list');
     counts.push(total+' '+labels[action]);
     button.dataset.action=action;
     button.onclick=()=>{
@@ -98,7 +118,7 @@ async function load(preferred,focus=false) {
     if(request!==sequence) return;
     el('status').className='bad';
     el('status').textContent='API unavailable';
-    message('Couldn’t refresh the audit log. Displayed records may be out of date.',true);
+    message('Couldn’t reach the audit log, so these records may be out of date. Check that the stack is running, then select Refresh.',true);
     if(preferred) inspect(preferred,null,focus);
   } finally {
     if(request===sequence) el('refresh').disabled=false;
@@ -113,22 +133,35 @@ function render(preferred,focus=false) {
   for(const v of list) {
     const tr=add(fragment,'tr');
     const btn=add(add(tr,'td'),'button',v.name,'package');
+    btn.type='button';
+    btn.setAttribute('translate','no');
     add(btn,'small',(v.ecosystem==='pypi'?'PyPI · ':'')+v.version);
     btn.setAttribute('aria-label','Inspect '+releaseName(v)+' entry '+v.audit.index);
     badge(add(tr,'td'),v.action);
-    add(tr,'td',v.risk_score==null?'Policy':(100*v.risk_score).toFixed(1)+'%','risk');
+    add(tr,'td',v.risk_score==null?'Policy':percent.format(v.risk_score),'risk');
     const date=new Date(v.created_at);
-    const stamp=add(tr,'td',time.format(date));
+    const stamp=add(tr,'td',time.format(date),'when');
     stamp.title=date.toLocaleString();
+    icon(add(tr,'td','','go'),'chevron');
+    tr.inspect=focus=>inspect(v,tr,focus);
     tr.onclick=()=>inspect(v,tr,true);
     if(v.verdict_id===preferred?.verdict_id) match=tr;
   }
   rows.replaceChildren(fragment);
   for(const button of el('cards').children) button.setAttribute('aria-pressed',String(button.dataset.action===action));
-  el('count').textContent=list.length+' of '+data.length+' decisions';
+  el('count').textContent=count.format(list.length)+' of '+count.format(data.length)+' decisions';
   el('clear').hidden=!action&&!term;
-  el('empty').hidden=list.length>0;
-  el('empty').textContent=data.length?'No matching releases. Try a different name or action.':'Check a release to create the first verdict.';
+  syncURL();
+  const empty=el('empty');
+  empty.hidden=list.length>0;
+  empty.replaceChildren();
+  if(!list.length) {
+    add(empty,'strong',data.length?'No matching releases':'No verdicts yet');
+    add(empty,'p',data.length?'Try another name or action, or clear the filters to see all '+count.format(data.length)+' decisions.':'Each check downloads the exact release and adds a signed decision to the audit log.');
+    const cta=add(empty,'button',data.length?'Clear filters':'Check a release',data.length?'':'primary');
+    cta.type='button';
+    cta.onclick=()=>data.length?el('clear').click():el('spec').focus();
+  }
   el('scroll').scrollTop=0;
   if(preferred || list.length) {
     inspect(preferred||list[0],preferred?match:rows.firstChild,focus);
@@ -149,10 +182,19 @@ function inspect(v,tr,focus) {
   }
   const panel=el('detail');
   panel.replaceChildren();
+  const back=add(panel,'button','Back to list','back');
+  back.type='button';
+  icon(back,'arrow');
+  back.onclick=()=>{
+    const row=el('rows').querySelector('.selected .package')||el('search');
+    row.scrollIntoView({block:'center'});
+    row.focus({preventScroll:true});
+  };
   const meta=add(panel,'div','','meta');
   add(meta,'span','Audit entry #'+v.audit.index);
   badge(meta,v.action);
   const title=add(panel,'h2',v.name);
+  title.setAttribute('translate','no');
   add(title,'small',(v.ecosystem==='pypi'?'==':'@')+v.version);
   if(v.filename) add(panel,'code',v.filename);
   if(v.previously_missing) add(panel,'p','Previously missing agent suggestion');
@@ -184,6 +226,7 @@ function inspect(v,tr,focus) {
   }
   if(trace.status==='pending') {
     const btn=add(panel,'button','Check trace result');
+    btn.type='button';
     btn.onclick=async()=>{
       btn.disabled=true;
       try {
@@ -274,4 +317,26 @@ document.addEventListener('keydown',event=>{
     event.preventDefault();el('search').focus();
   }
 });
+// Arrow keys move the selection through the list. Enter opens the selected record in the detail panel.
+el('rows').addEventListener('keydown',event=>{
+  const tr=event.target.closest?.('.package')?.closest('tr');
+  if(!tr || event.metaKey || event.ctrlKey || event.altKey) return;
+  if(event.key==='ArrowDown' || event.key==='ArrowUp') {
+    const next=event.key==='ArrowDown'?tr.nextElementSibling:tr.previousElementSibling;
+    if(!next) return;
+    event.preventDefault();
+    next.inspect(false);
+    next.querySelector('.package').focus();
+  } else if(event.key==='Enter') {
+    event.preventDefault();
+    tr.inspect(true);
+    el('detail').focus({preventScroll:!narrow()});
+  }
+});
+el('detail').addEventListener('keydown',event=>{
+  if(event.key!=='Escape') return;
+  const row=el('rows').querySelector('.selected .package');
+  if(row) { event.preventDefault();row.focus(); }
+});
+restoreURL();
 load();

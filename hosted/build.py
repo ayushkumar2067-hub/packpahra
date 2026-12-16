@@ -1,14 +1,14 @@
 """Build a standalone Cloudflare Worker from the PackPahra dashboard."""
-import json,sys
+import json,re,sys
 from pathlib import Path
 here=Path(__file__).parent
 base=here.parent/'verdict/app'
-html=(base/'dashboard.html').read_text().replace('href="/v1/inventory" download','id="export" href="#"').replace('Export recent reviewed releases','Export session releases')
+html=re.sub(r'<link rel="icon"[^>]*>\n','',(base/'dashboard.html').read_text()).replace('data-tip="Refresh the audit log"','data-tip="Reset the demo"').replace('href="/v1/inventory" download','id="export" href="#"').replace('Export recent reviewed releases','Export session releases')
 html=html.replace('<form id="check"', '''<p class="notice">Check a public release against npm or PyPI and OSV. Your browser sends them the name and version. Live checks skip archive scanning, signing and sandbox execution. <a href="https://github.com/ayushkumar2067-hub/packpahra">Full gateway on GitHub</a> · <a href="/demo">Watch the demo</a></p>
 <div class="quick"><span id="try-label">Try a live example</span><div id="examples" role="group" aria-labelledby="try-label"></div></div>
 <form id="check"''' ).replace('>Refresh</button>', '>Reset demo</button>').replace('Merkle root','Session').replace('Waiting for audit data…','This tab keeps the last 44 live lookups until you reset or reload.')
 css=(base/'ui/console.css').read_text()+"""
-.notice{color:var(--quiet);font-size:1rem;max-width:95ch;margin:0 0 20px;line-height:1.55}
+.notice{color:var(--quiet);font-size:1rem;max-width:75ch;margin:0 0 20px;line-height:1.55}
 .notice a{color:var(--mint)}.notice a:hover{text-decoration:underline}
 #detail p, #feedback{overflow-wrap:anywhere}
 #detail .row{overflow-wrap:anywhere}
