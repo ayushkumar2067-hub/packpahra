@@ -1,5 +1,14 @@
 # PackPahra
 
+[![Launch PackPahra](https://img.shields.io/badge/Launch%20PackPahra-Open%20dashboard-56dbb7?style=for-the-badge)](https://packpahra.opencormorant64.chatgpt.site/)
+
+**[Open the public dashboard](https://packpahra.opencormorant64.chatgpt.site/)** · No login, installation or Docker required.
+
+Choose any of the six verified examples to inspect an allow, quarantine or block from the full gateway. For a fresh check, enter `lodash@4.18.1`, `urllib3==1.26.4` or `minimist@1.2.5`. Use **Export SBOM** to download the session inventory. **Reset demo** clears your lookups.
+
+Only check public packages. Your browser sends the name and version to npm or PyPI and OSV. Live results screen registry metadata and advisories, and hold unknown severities for review. They are unsigned and may differ from the captured examples. Use the [full judge workflow](#one-command-for-judges) for archive inspection, npm model scoring, sandbox tests, signing and install enforcement.
+
+
 **A self-hosted security gate for npm archives and supported PyPI wheels requested by developers, CI and AI agents.**
 
 ActTrident AI Hackathon 2026 · Software Supply Chain Security & Policy Enforcement · [Round 1 proposal compared with the working build](#from-round-1-to-the-working-prototype)
@@ -22,6 +31,8 @@ The captioned walkthrough pairs a condensed terminal replay with dashboard captu
 [Architecture](docs/ARCHITECTURE.md) · [Security and privacy](docs/SECURITY.md) · [Latest test results](docs/defence-checks.txt) · [Benchmark log](docs/validation.txt) · [Signed fixture evidence](docs/evidence.json) · [Benchmarks](docs/BENCHMARKS.md) · [Sample SBOM](docs/example.cdx.json) · [AI and open-source disclosure](docs/AI_USAGE.md)
 
 ## One command for judges
+
+The [public dashboard](https://packpahra.opencormorant64.chatgpt.site/) works on its own. Follow these steps to reproduce the complete stack.
 
 Start Docker with Compose v2 or later. If you need the source, clone it first.
 

@@ -1,5 +1,11 @@
 # Security boundaries
 
+## Public dashboard
+
+The [hosted version](https://packpahra.opencormorant64.chatgpt.site/) serves a browser-only checker. Its [source](../hosted/) combines the dashboard with six captured results. Signature verification occurred at capture. Live checks use direct browser connections to the public registry and OSV, which receive the release query and the visitor’s network address. The hosting service only serves page assets. Session results live in memory. Reloading or resetting clears them. Public checks do not inspect archives, execute code, sign verdicts or enforce installs.
+
+## Full Docker stack
+
 Local evaluation only. The unauthenticated dashboard, registry and API bind to loopback. Local processes can call them, including anonymous publication for the reserved fixtures. Never expose those ports publicly. The demo database password is for disposable development.
 
 ## Data handling
